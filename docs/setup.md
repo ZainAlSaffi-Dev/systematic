@@ -12,6 +12,7 @@ There are two routes, and you need only one:
 - Say what a virtual environment is and why every project gets its own.
 - Create one with `venv`, or with Miniconda, and install this library into it.
 - Tell from the prompt whether an environment is active, and switch it on after each login.
+- Update your copy of the project at every login with `git pull`.
 - Open the lecture notebooks in the browser on your own computer while the code runs on the Linux machine.
 - Delete a broken environment and build it again in a few minutes.
 
@@ -335,12 +336,16 @@ ssh -N -L 8888:localhost:8888 username@machine-address
 
 ## 8. Every later login
 
-**The problem.** Activation does not survive a logout. Each new session needs it again.
+!!! danger "Run git pull at every login"
+    The lectures and the library are still being changed. `git pull` downloads the latest version of the project from GitHub into your project folder. Run it first at every login, before you open a lecture. Without it you are working on an old copy, and a lecture on the site can use a function that your copy does not have yet.
+
+**The problem.** Two things do not carry over from one login to the next: the active environment, and a copy of the project that matches the latest version. Each new session needs both again.
 
 Route A:
 
 ```bash
 cd ~/systematic
+git pull
 source .venv/bin/activate
 ```
 
@@ -348,20 +353,30 @@ Route B:
 
 ```bash
 cd ~/systematic
+git pull
 conda activate systematic
 ```
 
 Then check the prompt: it starts with `(.venv)` or `(systematic)`.
 
-**To leave an environment** without logging out, run `deactivate` for route A or `conda deactivate` for route B.
+**How to read the output of `git pull`.**
 
-**To get the latest version of the project:**
+- `Already up to date.` means nothing has changed since your last pull.
+- A list of file names with plus and minus signs means those files changed and your copy now has the new versions. Because the install is editable, new library code is in use the next time Python starts. In a notebook that is already open, restart the kernel. If `pyproject.toml` is in the list, run the `pip install -e ".[dev]"` line again to pick up any new package.
+- `Your local changes to the following files would be overwritten by merge` means the pull did not happen. The next paragraph explains why and gives the fix.
+
+**When `git pull` stops.** Running a lecture in Jupyter saves the new outputs into the notebook file, so the file on your machine is no longer the one you downloaded. If the same lecture has also changed on GitHub, git does not overwrite your version: it lists the files and stops. Put the project's files back to the version of your last pull, then pull again:
 
 ```bash
+git checkout -- .
 git pull
 ```
 
-Because the install is editable, the new code is in use at once. If the pull changed the file `pyproject.toml`, run the `pip install -e ".[dev]"` line again to pick up any new package.
+`git checkout -- .` discards every edit you made to a file that belongs to the project. It does not touch a file you created yourself.
+
+**What to look for.** Keep your own work in your own files. In JupyterLab, right-click a lecture in the file list, choose Duplicate, and rename the copy. Work in the copy. A file you created is not part of the project, so `git pull` never changes it and `git checkout -- .` never discards it.
+
+**To leave an environment** without logging out, run `deactivate` for route A or `conda deactivate` for route B.
 
 ## 9. Start again from nothing
 
@@ -403,6 +418,8 @@ Then repeat sections 5.2 and 5.3.
 | `Could not resolve host`, or a download that hangs | No internet access from the machine (see below) | Ask for the internal package index |
 | `No space left on device` | Your home folder is full | Check with `df -h ~`. Delete old environments and the installer file |
 | Jupyter opens but the notebook cannot import the library | Jupyter was started outside the environment | Stop it, activate, start it again |
+| A lecture on the site uses a function that your copy does not have | Your copy of the project is old | Run `git pull` at every login (section 8) |
+| `Your local changes to the following files would be overwritten by merge` from `git pull` | You ran or edited a lecture that has also changed on GitHub | `git checkout -- .`, then `git pull` (section 8). Work in copies of the lectures |
 
 **No internet access.** Many work machines cannot reach the public internet, and are given an internal server that holds copies of the packages, called a **package index** or a **mirror**. If `pip install` cannot download, ask the person who runs the machine for the address of the internal index, then tell `pip` to use it once:
 
@@ -427,7 +444,7 @@ conda config --add channels ADDRESS-YOU-WERE-GIVEN
 - Route A uses the machine's Python: `python3 -m venv .venv`, then `source .venv/bin/activate`. It needs Python 3.11 or newer to be there already.
 - Route B installs conda into your home folder and creates an environment with its own Python 3.11: `conda create --name systematic --channel conda-forge --override-channels python=3.11`, then `conda activate systematic`. Check the Miniconda licence on a work machine, or use Miniforge.
 - On both routes the library is installed with `pip install -e ".[dev]"` from the project folder, with the environment active.
-- The prefix at the start of the prompt shows which environment is active. Activate again after every login.
+- The prefix at the start of the prompt shows which environment is active. At every login, run `git pull` and then activate.
 - Jupyter runs on the remote machine and is viewed on your computer through an SSH tunnel: `ssh -N -L 8888:localhost:8888 username@machine-address`.
 - A broken environment is deleted and rebuilt, not repaired.
 
