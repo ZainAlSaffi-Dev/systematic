@@ -23,6 +23,7 @@ Use the search bar (top right) to jump to any function or concept.
 | Hurst, variance ratio, Ljung-Box, multiple testing | Lecture 02c |
 | ACF, PACF and ARIMA models | Lecture 02d |
 | Lead and lag between two series (Granger causality) | Lecture 02d, section 13 |
+| A first look at any series on one page (`plot_series_summary`) | Lecture 02d, section 14 |
 | Pairs trading with Bollinger bands, the Ornstein-Uhlenbeck model | Lectures 03-04 |
 | Basket / ETF arbitrage, creation and redemption | Lecture 05 |
 | Backtesting, train/test, walk-forward, bootstrap | Lectures 06-07 |
