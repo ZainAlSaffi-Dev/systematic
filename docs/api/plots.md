@@ -1,0 +1,3 @@
+# `systematic.plots`
+
+::: systematic.plots

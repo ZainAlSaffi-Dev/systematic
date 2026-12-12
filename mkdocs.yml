@@ -98,6 +98,7 @@ nav:
       - orderbook: api/orderbook.md
       - signals: api/signals.md
       - stats_tests: api/stats_tests.md
+      - plots: api/plots.md
       - ou: api/ou.md
       - strategies: api/strategies.md
       - backtest: api/backtest.md

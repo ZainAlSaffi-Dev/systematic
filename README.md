@@ -59,6 +59,7 @@ systematic/
   orderbook.py     order book -> mid, microprice, VWAP mid, weighted VWAP mid, max-volume mid, trade VWAP, spread, imbalance
   signals.py       z-score, EMA, Bollinger bands, hedge ratio, spread
   stats_tests.py   ADF, KPSS, cointegration, half-life, Hurst, ...
+  plots.py         one page of charts and summary numbers for any series
   ou.py            Ornstein-Uhlenbeck fit and bands
   strategies.py    each strategy: prices in, target positions out
   backtest.py      positions + prices -> PnL, costs, metrics, bootstrap
