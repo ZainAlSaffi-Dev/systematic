@@ -5,40 +5,28 @@ comes back. The OU model is the simplest maths for that. It says: every step,
 a fixed fraction of the current gap from the mean disappears, and then a random
 shock gets added on top.
 
-The continuous-time version (what you see in papers) is
+The continuous-time version (what you see in papers) has three parameters:
 
-$$
-dX = \theta (\mu - X)\, dt + \sigma\, dW
-$$
+- the long-run mean the spread gets pulled back to
+- the speed of the pull (bigger = faster reversion)
+- the size of the random kicks, per unit of time
 
-- $X$ = the spread
-- $dX$ = how much the spread changes over a tiny slice of time $dt$
-- $\mu$ = the long-run mean the spread gets pulled back to
-- $\theta$ = how hard it gets pulled back (bigger = faster reversion)
-- $\sigma$ = how big the random kicks are, per unit of time
-- $dW$ = the random kick itself (a tiny normally-distributed shock,
-  "Brownian motion" if you want the proper name)
-
-So basically: the change is "a pull towards $\mu$, proportional to how far away
-you are" plus "a random kick".
+So basically: the change over a tiny slice of time is "a pull towards the
+mean, proportional to how far away you are" plus "a random kick".
 
 The discrete version we actually fit on data (one row = one step) is an
-AR(1) (autoregressive of order 1, "today depends on yesterday only"):
+AR(1) (autoregressive of order 1, "today depends on yesterday only"): today's
+spread is a constant, plus a fixed fraction of yesterday's spread, plus a
+random shock.
 
-$$
-s_t = c + \phi\, s_{t-1} + \varepsilon_t
-$$
+- The fixed fraction is the **persistence**: how much of yesterday's level
+  carries over.
+- The random shock is the noise over one whole row. Its standard deviation is
+  what the code calls `sigma`. It is not the same number as the size of the
+  kicks in the continuous-time version.
 
-- $s_t$ = the spread at step $t$
-- $c$ = a constant (the regression intercept)
-- $\phi$ = persistence: the fraction of yesterday's level that carries over
-- $\varepsilon_t$ = a random shock (noise) with standard deviation
-  $\sigma_\varepsilon$. This is the shock over one whole row, and it is what
-  the code calls `sigma`. It is not the same number as the $\sigma$ above.
-
-They're the same model. With $\Delta t$ = the time between two rows:
-$\phi = e^{-\theta\, \Delta t}$, $\mu = c / (1 - \phi)$, and
-$\sigma_\varepsilon^2 = \sigma^2 (1 - \phi^2) / (2\theta)$.
+They're the same model written two ways. Lecture 04 has both equations and the
+formulas that convert one set of parameters into the other.
 
 The number everyone cares about is the **half-life**: how many steps until half
 of a gap is gone. Half-life 20 means a spread that's 10 above its mean today is
@@ -91,17 +79,16 @@ def fit_ou(spread: pd.Series) -> dict:
     Returns:
         A dict of plain floats:
 
-            - `mean`: the level the spread gets pulled back to ($\mu$).
-            - `persistence`: the fraction of a gap that survives one step ($\phi$).
-              $0 < \phi < 1$ means mean-reverting. $\phi = 1$ means random walk.
-            - `half_life`: steps until half a gap is gone,
-              $h = -\ln 2 / \ln \phi$. `np.inf` if $\phi \ge 1$ (not
-              mean-reverting). 0.0 if $\phi \le 0$ (the spread overshoots the
-              mean every step).
-            - `sigma`: standard deviation of the random shock each step ($\sigma_\varepsilon$).
+            - `mean`: the level the spread gets pulled back to.
+            - `persistence`: the fraction of a gap that survives one step.
+              Between 0 and 1 means mean-reverting. 1 means random walk.
+            - `half_life`: steps until half a gap is gone. `np.inf` if the
+              persistence is 1 or more (not mean-reverting). 0.0 if it is 0
+              or less (the spread overshoots the mean every step).
+            - `sigma`: standard deviation of the random shock each step.
             - `equilibrium_std`: how far the spread typically sits from its mean in
-              the long run, $\sigma_\varepsilon / \sqrt{1 - \phi^2}$. NaN `mean` and
-              inf `equilibrium_std` if not mean-reverting.
+              the long run. NaN `mean` and inf `equilibrium_std` if not
+              mean-reverting.
 
     Note: Changing this for your data:
         The half-life comes out in *rows*. On tick data that's ticks, on daily
@@ -223,9 +210,9 @@ def simulate_ou(
 
     Args:
         n_steps: number of steps to simulate.
-        mean: the level the series gets pulled back to ($\mu$).
-        persistence: the fraction of the gap that survives each step ($\phi$).
-            Needs $|\phi| < 1$ for the series to settle down.
+        mean: the level the series gets pulled back to.
+        persistence: the fraction of the gap that survives each step.
+            Needs to be between -1 and 1 for the series to settle down.
         sigma: standard deviation of the random shock each step. This is the
             `sigma` from `fit_ou`, NOT `equilibrium_std` (that would make the
             paths too wide).
@@ -237,12 +224,12 @@ def simulate_ou(
 
     Note: Changing this for your data:
         This is exactly the model in `data.ou_process`, just set up with
-        persistence and sigma instead of half-life and vol. With
-        $\phi = 0.5^{1/h}$ ($h$ the half-life) and the same seed you get the
+        persistence and sigma instead of half-life and vol. Set the persistence
+        to `0.5 ** (1 / half_life)` and use the same seed, and you get the
         same numbers. To match a real index, do `simulated.index = spread.index`.
 
     Warning: When it breaks:
-        With $\phi \ge 1$ it's a random walk (or it explodes), so
+        With a persistence of 1 or more it's a random walk (or it explodes), so
         don't expect it to hover around `mean`.
 
     Examples:
@@ -272,14 +259,10 @@ def simulate_ou(
 def ou_zscore(spread: pd.Series, fit: dict) -> pd.Series:
     r"""How far the spread is from its OU mean, in units of the OU long-run std.
 
-    $$
-    z_t = \frac{s_t - \mu}{\sigma_{eq}}
-    $$
-
-    where $\mu$ is the fitted `mean` and $\sigma_{eq}$ is `equilibrium_std`.
+    It is the spread minus the fitted `mean`, divided by `equilibrium_std`.
 
     Why you'd use it: it's the z-score you trade on once you believe the OU
-    model. $z = 2$ means the spread is 2 long-run standard deviations above
+    model. A value of 2 means the spread is 2 long-run standard deviations above
     the level it keeps coming back to.
 
     Args:
@@ -316,10 +299,9 @@ def ou_bands(spread: pd.Series, entry_std: float = 2.0, exit_std: float = 0.0) -
 
     Why you'd use it: the simple rule "sell when the spread is 2 std above its
     mean, close when it's back at the mean" needs actual levels. These come
-    from the OU fit: the mean $\mu$ and the long-run (equilibrium) std
-    $\sigma_{eq}$. The upper entry is $\mu + k\,\sigma_{eq}$ and the lower
-    entry is $\mu - k\,\sigma_{eq}$, with $k$ = `entry_std`; the exits use
-    `exit_std` the same way.
+    from the OU fit: the mean and the long-run (equilibrium) std.
+    The upper entry is the mean plus `entry_std` stds and the lower entry is
+    the mean minus `entry_std` stds; the exits use `exit_std` the same way.
 
     Bollinger bands do the same thing with a *rolling* mean and std, which move
     every step. OU bands are constant: they use the model's long-run std, which
@@ -344,7 +326,7 @@ def ou_bands(spread: pd.Series, entry_std: float = 2.0, exit_std: float = 0.0) -
         than it costs. 2.0 is a habit, not an optimum.
 
     Warning: When it breaks:
-        Raises ValueError if the spread isn't mean-reverting ($\phi \ge 1$).
+        Raises ValueError if the spread isn't mean-reverting (persistence of 1 or more).
         Fitting on the data you then trade is look-ahead: fit on a training
         period, then use the bands on later data.
 
@@ -376,16 +358,10 @@ def expected_holding_time(entry_std: float, exit_std: float, half_life: float) -
     Why you'd use it: to get a feel for how long your money is tied up, and to
     sanity-check a strategy (if trades last longer than your data, rethink).
 
-    The expected gap from the mean halves every half-life. Starting at
-    `entry_std` ($k_{in}$) and waiting until it's down to `exit_std`
-    ($k_{out}$) takes
-
-    $$
-    h \log_2\left(\frac{k_{in}}{k_{out}}\right)
-    $$
-
-    steps, with $h$ = `half_life`. E.g. entry 2, exit 1 is one half-life;
-    entry 2, exit 0.5 is two half-lives.
+    The expected gap from the mean halves every half-life. So going from
+    `entry_std` down to `exit_std` takes one half-life for every halving of
+    the gap. E.g. entry 2, exit 1 is one half-life; entry 2, exit 0.5 is two
+    half-lives.
 
     Args:
         entry_std: where you open, in long-run stds from the mean (e.g. 2.0).

@@ -85,18 +85,16 @@ def run_backtest(
        target earns the move from $t$ to $t+1$, never the move that already happened.
        In code that's a one-row `shift`.
     2. **Costs are paid on the row you trade**, at that row's price:
-       $|q_t - q_{t-1}| \cdot p_t \cdot c / 10\,000$, with $c$ = `cost_bps`.
+       the units traded, times the price, times `cost_bps` divided by 10,000.
     3. **You start flat** (zero units before the first row), so the first row
        pays to open the first position.
     4. **Nothing is closed at the end.** The last position is marked to market
        (valued at the last price), so its gain or loss is already in `equity`.
        Closing it would cost one more round of costs, which we don't charge.
 
-    Per asset, with $q_t$ the target units on row $t$ and $p_t$ the price:
-
-    $$
-    \text{pnl}_t = q_{t-1} (p_t - p_{t-1}) - |q_t - q_{t-1}| \, p_t \, \frac{c}{10\,000}
-    $$
+    Per asset, each row's PnL is the units held from the row before times the
+    price change, minus the cost: the value traded on this row times
+    `cost_bps` divided by 10,000.
 
     Args:
         prices: a Series (one asset) or DataFrame (one column per asset) of
@@ -112,7 +110,7 @@ def run_backtest(
 
     Returns:
         A DataFrame with the same index as `prices` and columns:
-        `gross_pnl` (PnL before costs), `cost`, `pnl` ($= \text{gross} - \text{cost}$),
+        `gross_pnl` (PnL before costs), `cost`, `pnl` (`gross_pnl` minus `cost`),
         `equity` (running total of `pnl`, starting from 0) and `turnover`
         (dollar value traded that row). For several assets each column is the
         total across assets. Use `per_asset_pnl` to see each asset on its own.
@@ -230,15 +228,13 @@ def performance_metrics(pnl: pd.Series, periods_per_year: float = 252) -> dict:
     - `mean_pnl`: average PnL per row (per day for daily data).
     - `std_pnl`: standard deviation of PnL per row, i.e. how much a typical
       row's PnL wobbles around the average.
-    - `sharpe`: annualised Sharpe ratio, $\frac{\bar{x}}{s} \sqrt{N}$, where
-      $\bar{x}$ is `mean_pnl`, $s$ is `std_pnl` and $N$ is `periods_per_year`.
-      The per-row ratio $\bar{x} / s$ is "average gain per unit of wobble".
-      We multiply by the square root of the rows in a year because over $N$
-      independent rows the mean adds up $N$ times but the std only grows like
-      $\sqrt{N}$, so the yearly ratio is $\sqrt{N}$ times the per-row one. Above
+    - `sharpe`: annualised Sharpe ratio: `mean_pnl` divided by `std_pnl`, times the
+      square root of `periods_per_year`. The per-row ratio is "average gain per
+      unit of wobble". We multiply by the square root of the rows in a year
+      because over a year of independent rows the mean adds up once per row
+      but the std only grows like the square root of the number of rows. Above
       about 1 is decent, above 2 is suspiciously good for daily data.
     - `max_drawdown`: the biggest drop in equity from its highest point so far,
-      $\max_t \left( \max_{u \le t} E_u - E_t \right)$ with $E_t$ the equity,
       in money (a positive number). Equity starts at 0, so losing on day one
       counts as a drawdown too.
     - `hit_rate`: of the rows where PnL wasn't exactly zero, the fraction that
@@ -254,7 +250,7 @@ def performance_metrics(pnl: pd.Series, periods_per_year: float = 252) -> dict:
     Returns:
         A dict with keys `total_pnl`, `mean_pnl`, `std_pnl`, `sharpe`,
         `max_drawdown`, `hit_rate`, `n_periods`. `sharpe` is 0.0 when PnL
-        never changes ($s = 0$), e.g. a strategy that never trades.
+        never changes (`std_pnl` is 0), e.g. a strategy that never trades.
 
     Note: Changing this for your data:
         For tick data there's no natural "year". Set `periods_per_year` to the
@@ -262,7 +258,7 @@ def performance_metrics(pnl: pd.Series, periods_per_year: float = 252) -> dict:
 
     Warning: When it breaks:
         Sharpe assumes rows are roughly independent. If PnL is strongly
-        autocorrelated (today's PnL predicts tomorrow's), the $\sqrt{N}$ scaling
+        autocorrelated (today's PnL predicts tomorrow's), the square-root scaling
         overstates it. Use `bootstrap_sharpe_ci` to see the real uncertainty.
 
     Examples:
@@ -359,7 +355,7 @@ def choose_block_length(series: pd.Series | np.ndarray) -> int:
     looks at how far the autocorrelation of the series reaches (how many rows
     apart values are still related) and picks the length that makes the
     bootstrap's variance estimate most accurate. If `arch` isn't installed we
-    fall back to the rule of thumb $n^{1/3}$ ($n$ = number of rows), the rate the theory says
+    fall back to the cube root of the number of rows, the rate the theory says
     block lengths should grow with sample size.
 
     Args:
@@ -620,7 +616,7 @@ def monte_carlo_backtest(
     the strategy trade the new path from scratch, and scores it. If your real
     result sits far out in the right tail of these, you probably got a lucky path.
 
-    How a path is made: take the price changes ($p_t - p_{t-1}$), block
+    How a path is made: take the price changes, block
     bootstrap them with the same blocks for every asset (so correlations
     survive), then add them back up from the real first price.
 

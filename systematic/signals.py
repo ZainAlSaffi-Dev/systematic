@@ -20,12 +20,8 @@ import pandas as pd
 def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
     r"""How far the price is from its recent average, in standard deviations.
 
-    $$
-    z_t = \frac{p_t - \bar{p}_t}{s_t}
-    $$
-
-    where $p_t$ is the price, and $\bar{p}_t$ and $s_t$ are the mean and
-    standard deviation of the last `window` prices.
+    It is the price minus the mean of the last `window` prices, divided by
+    their standard deviation.
 
     Why you'd use it: it puts any series on the same scale, so "2" always means
     "unusually high" whether the asset trades at 5 dollars or 5000 dollars. Most
@@ -111,12 +107,10 @@ def _check_pair(price_a: pd.Series, price_b: pd.Series) -> None:
 def simple_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
     r"""The percentage change from one row to the next, as a fraction (0.01 = +1%).
 
-    $$
-    r_t = \frac{p_t}{p_{t-1}} - 1
-    $$
+    It is today's price divided by yesterday's price, minus 1.
 
     Why you'd use it: simple returns add up *across assets*. A portfolio that's
-    half A and half B returns exactly $0.5\, r_A + 0.5\, r_B$, so use
+    half A and half B returns exactly half of A's return plus half of B's, so use
     simple returns whenever you combine assets into a portfolio.
 
     Args:
@@ -145,14 +139,12 @@ def simple_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame
 def log_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
     r"""The change in the log of the price from one row to the next.
 
-    $$
-    r_t = \ln\left(\frac{p_t}{p_{t-1}}\right) = \ln p_t - \ln p_{t-1}
-    $$
+    It is the log of today's price minus the log of yesterday's price.
 
     Why you'd use it: log returns add up *over time*. The log return over a week
     is just the sum of the daily log returns, which makes multi-period maths
     easy. For small moves they're almost the same as simple returns
-    ($\ln(1 + r) \approx r$ when $r$ is small).
+    (a simple return of 1% is a log return of 0.995%).
 
     Args:
         prices: a Series or DataFrame of prices. Every price must be positive.
@@ -186,28 +178,27 @@ def log_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
 def ema(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series | pd.DataFrame:
     r"""An exponential moving average (EMA): an average where recent prices count more.
 
-    $$
-    E_t = \alpha\, p_t + (1 - \alpha)\, E_{t-1}
-    $$
+    Each step it moves a fixed fraction of the way from its old value towards
+    the newest price.
 
     Why you'd use it: it's a smoothed "fair value" that reacts faster than a
-    rolling mean. A rolling mean of 50 rows gives the newest price weight $1/50$
-    and forgets it completely after 50 rows. An EMA gives the newest price
-    weight $\alpha$ (bigger than $1/\text{span}$), and older prices fade out gradually.
+    rolling mean. A rolling mean of 50 rows gives the newest price a weight of one
+    fiftieth and forgets it completely after 50 rows. An EMA of span 50 gives the
+    newest price about twice that weight, and older prices fade out gradually.
 
     Args:
         prices: a Series or DataFrame of prices.
         span: roughly "how many rows the average covers". Bigger = smoother
             and slower. The weight on the newest price is
-            $\alpha = 2 / (\text{span} + 1)$, so span 20 means $\alpha \approx 0.095$.
+            2 divided by (`span` + 1), so span 20 means about 0.095.
 
     Returns:
         Same shape and index as `prices`. No NaNs at the start: row 0 is just
         the first price.
 
     Note: Changing this for your data:
-        If someone gives you an $\alpha$ instead of a span (e.g. $\alpha = 0.15$),
-        convert it with $\text{span} = 2 / \alpha - 1$, or call
+        If someone gives you the weight on the newest price (usually called alpha,
+        e.g. 0.15) instead of a span, convert it with `span = 2 / alpha - 1`, or call
         `prices.ewm(alpha=0.15, adjust=False).mean()` directly.
 
     Warning: When it breaks:
@@ -229,7 +220,7 @@ def ema(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series | pd.Data
 
 
 def ema_deviation(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series | pd.DataFrame:
-    r"""How far the price is above (+) or below (-) its EMA, in price units: $p_t - E_t$.
+    r"""How far the price is above (+) or below (-) its EMA, in price units.
 
     Why you'd use it: for an asset that keeps snapping back to a moving fair
     value, this is the signal. Sell when it's far above the EMA, buy when it's
@@ -241,7 +232,7 @@ def ema_deviation(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series
         span: the EMA span (see `ema`).
 
     Returns:
-        Same shape and index as `prices`: price minus EMA, $p_t - E_t$.
+        Same shape and index as `prices`: price minus EMA.
 
     Note: Changing this for your data:
         The result is in price units, so a threshold like "sell above +14" only
@@ -261,11 +252,8 @@ def ema_deviation(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series
 def bollinger_bands(prices: pd.Series, window: int = 50, n_std: float = 2.0) -> pd.DataFrame:
     r"""A rolling mean with bands `n_std` rolling standard deviations above and below it.
 
-    With $\bar{p}_t$ and $s_t$ the rolling mean and std, and $k$ = `n_std`:
-
-    $$
-    \text{upper}_t = \bar{p}_t + k\, s_t, \qquad \text{lower}_t = \bar{p}_t - k\, s_t
-    $$
+    The upper band is the rolling mean plus `n_std` rolling standard deviations.
+    The lower band is the rolling mean minus the same amount.
 
     Why you'd use it: it shows "unusually high" and "unusually low" directly
     on the price chart. Price crossing the upper band is *exactly the same* as
@@ -326,8 +314,8 @@ def ols_hedge_ratio(price_a: pd.Series, price_b: pd.Series) -> float:
         price_b: a pandas Series of prices for asset B, same index as `price_a`.
 
     Returns:
-        The slope $\beta$ of the regression $P_A = c + \beta P_B + \varepsilon$,
-        as a float.
+        The slope of the regression of A's price on B's price (with an
+        intercept), as a float.
 
     Note: Changing this for your data:
         The answer depends on which asset is on the left. Regressing B on A
@@ -456,8 +444,8 @@ def basket_spread(prices: pd.DataFrame, weights: dict[str, float], etf_column: s
         etf_column: name of the ETF's column.
 
     Returns:
-        A pandas Series $P_{ETF} - \sum_i w_i P_i$, where $w_i$ is the weight
-        of component $i$ and $P_i$ its price. Same index as `prices`.
+        A pandas Series: the ETF price minus the weighted sum of the component
+        prices (each price times its weight). Same index as `prices`.
 
     Note: Changing this for your data:
         If you don't know the weights, estimate them with a regression of the

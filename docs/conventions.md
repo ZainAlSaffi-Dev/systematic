@@ -87,12 +87,8 @@ Every public function has the same sections, in this order:
 def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
     r"""How far the price is from its recent average, in standard deviations.
 
-    $$
-    z_t = \frac{p_t - \bar{p}_t}{s_t}
-    $$
-
-    where $p_t$ is the price, and $\bar{p}_t$ and $s_t$ are the mean and
-    standard deviation of the last `window` prices.
+    It is the price minus the mean of the last `window` prices, divided by
+    their standard deviation.
 
     Why you'd use it: it puts any series on the same scale, so "2" always means
     "unusually high" whether the asset trades at 5 dollars or 5000.
@@ -123,7 +119,9 @@ def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
 - **Changing this for your data** says what to edit if your data looks different.
 - **When it breaks** says the situations where the method gives you garbage. Read this one.
 
-**Maths is LaTeX.** In docstrings and notebook markdown, every formula or maths symbol goes in `$...$` (inline) or `$$...$$` (display, on its own lines with a blank line before and after). The docs site renders it. Use a raw docstring (`r"""..."""`) whenever there is a backslash, so `\phi` stays `\phi`. Where a code name and a symbol mean the same thing, say so once, e.g. "`persistence` ($\phi$)". Write money as "5 dollars", never with a dollar sign, which would start a formula. **Code comments stay plain text** (`phi * yesterday + noise`), because nothing renders them.
+**Docstrings have no formulas.** A docstring says in words what the function computes, using the argument names in backticks ("the price minus the mean of the last `window` prices, divided by their standard deviation"). The formula, with every symbol explained, lives in the lecture for that module, and the docstring can point there ("Lecture 04 has the formula"). A single symbol or a short condition is fine in `$...$` where it reads more clearly than words ("row $t$", "when $|z|$ goes above this"); use a raw docstring (`r"""..."""`) when there is a backslash.
+
+**Maths in notebooks is LaTeX.** In notebook markdown, every formula or maths symbol goes in `$...$` (inline) or `$$...$$` (display, on its own lines with a blank line before and after). The docs site renders it. Write money as "5 dollars", never with a dollar sign, which would start a formula. **Code comments stay plain text** (`phi * yesterday + noise`), because nothing renders them.
 
 ## How the comments are written
 

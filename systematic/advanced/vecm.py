@@ -7,28 +7,25 @@ competitors at once, three currencies linked by a cross rate, an ETF and five
 of its holdings. A **VECM** (vector error correction model) handles all of
 them in one model.
 
-The model, for prices $y_t$ (one entry per asset):
+The model in words (lecture A2 has the equation): each step, every asset's
+price change is its adjustment speeds times how far each spread is from its
+long-run level, plus noise.
 
-$$
-\Delta y_t = \alpha \left(\beta^\top y_{t-1} + c\right) + \varepsilon_t
-$$
-
-where $\Delta y_t = y_t - y_{t-1}$ is the change in prices, $c$ the constant
-and $\varepsilon_t$ the noise.
-
-- `beta` ($\beta$, $N \times r$): each column is a **cointegrating vector**, a set of weights
+- `beta`: each column is a **cointegrating vector**, a set of weights
   that turns the wandering prices into a stationary spread. Read each column
   as a hedge portfolio: weights [1, -0.5, -1.0] mean "long 1 of asset 1, short
   0.5 of asset 2 and 1.0 of asset 3".
-- $\beta^\top y + c$ is the **error-correction term**: how far each
-  spread is from its long-run level right now.
-- `alpha` ($\alpha$, $N \times r$): the **adjustment speeds**, how much each asset moves per
+- The **error-correction term** is the prices times `beta`, plus a constant:
+  how far each spread is from its long-run level right now.
+- `alpha`: the **adjustment speeds**, how much each asset moves per
   step to close each gap. A negative entry means "this asset falls when the
   spread is too high".
-- $r$ is the **cointegration rank**: how many independent stationary spreads
-  exist. The Johansen test picks it.
+- The **cointegration rank** is how many independent stationary spreads
+  exist. The Johansen test picks it. `beta` and `alpha` have one row per asset
+  and one column per spread.
 
-Pairs trading is the special case $N = 2$, $r = 1$: $\beta = [1, -\text{hedge ratio}]$.
+Pairs trading is the special case of 2 assets and rank 1: `beta` is
+[1, -hedge ratio].
 
 Why the basic version isn't enough: Engle-Granger (regress A on B, test the
 residual) only finds one relation, depends on which asset you put on the left,
@@ -42,7 +39,7 @@ Further reading (refinements we deliberately left out):
 
 - Pope (1990) small-sample bias correction: in short samples the fitted
   adjustment speeds look faster than they really are. The original code
-  corrected $\alpha$ for this, then shrank each entry by its t-statistic.
+  corrected `alpha` for this, then shrank each entry by its t-statistic.
 - Screening pairs with ADF plus Benjamini-Hochberg first, then grouping the
   surviving pairs into connected clusters and fitting one VECM per cluster.
 - Picking `k_ar_diff` (extra lagged changes) by an information criterion with
@@ -85,7 +82,7 @@ def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, 
         prices: DataFrame of prices, one column per asset (2 to 12), no NaNs.
             Log prices are fine too (then the spread is in percent-ish units).
         rank: how many cointegrating relations to fit. None = let the
-            Johansen trace test pick (stop at the first "rank $\le r$" it can't reject).
+            Johansen trace test pick (stop at the first "rank at most r" it can't reject).
         k_ar_diff: how many lagged price CHANGES to add to the model to soak
             up short-term momentum. 0 = none (the plain error-correction
             model, and what `error_correction_signal` uses).
@@ -95,13 +92,13 @@ def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, 
         A dict with:
 
             - `rank`: int, the number of relations.
-            - `hedge_portfolios`: DataFrame, assets $\times$ relations ($\beta$).
+            - `hedge_portfolios`: DataFrame, assets $\times$ relations (`beta`).
               statsmodels scales it so the first `rank` rows form an identity
               matrix: asset 1 has weight 1 in relation 1 and weight 0 in the
               others, asset 2 has weight 1 in relation 2, and so on.
-            - `adjustment_speeds`: DataFrame, assets $\times$ relations ($\alpha$).
+            - `adjustment_speeds`: DataFrame, assets $\times$ relations (`alpha`).
             - `constants`: Series, one long-run level per relation.
-            - `spreads`: DataFrame, rows $\times$ relations: $\beta^\top y_t + c$,
+            - `spreads`: DataFrame, rows $\times$ relations: the prices times `beta` plus the constants,
               the error-correction terms, which should look stationary.
 
         With rank 0 the DataFrames are empty: no relation was found.
@@ -186,15 +183,12 @@ def error_correction_signal(prices: pd.DataFrame, rank: int = 1, window: int = 2
     move by +0.3, asset 2 by -0.1, ...". Buy the ones expected to rise, sell
     the ones expected to fall.
 
-    For each day $t$, with $\alpha$, $\beta$ and $c$ fitted on rows
-    $t - w + 1$ to $t$ ($w$ = `window`):
+    For each day, with `alpha`, `beta` and the constant fitted on the last
+    `window` rows: the error term is today's prices times `beta`, plus the
+    constant, and the expected move is `alpha` times the error term.
 
-    $$
-    z_t = \beta^\top y_t + c, \qquad \widehat{\Delta y}_{t+1} = \alpha\, z_t
-    $$
-
-    The error term $z_t$ is $r$ numbers (how stretched each spread is); the
-    expected move $\widehat{\Delta y}_{t+1}$ is $N$ numbers (one per asset).
+    The error term is one number per spread (how stretched each spread is); the
+    expected move is one number per asset.
 
     The model has no lagged changes (`k_ar_diff` = 0), so this is the model's
     whole one-step forecast, not just part of it.

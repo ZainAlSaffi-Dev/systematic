@@ -17,24 +17,19 @@ lecture 08b (ML). You can skip this file if you only trade a handful of
 assets: with fewer than about 10 there are too few stocks for PCA to tell
 factors apart from noise.
 
-The one number to understand here is the **aspect ratio**:
+The one number to understand here is the **aspect ratio**: the number of
+assets divided by the number of days (`n_assets / n_days`). Throughout
+`systematic.advanced` it ALWAYS means assets divided by days. Some papers (and
+the original competition code) flip it to days divided by assets. We don't.
 
-$$
-\text{aspect ratio} = \frac{N}{T}
-$$
-
-with $N$ = `n_assets` and $T$ = `n_days`. Throughout `systematic.advanced` it
-ALWAYS means assets divided by days. Some papers (and the original competition
-code) flip it to $T / N$. We don't.
-
-Eigenvectors and eigenvalues: an **eigenvector** $v$ of the
-$N \times N$ correlation matrix $C$ is a list of $N$ weights (one per stock) with
-the special property $C v = \lambda v$ (in code `C @ v`), where the number
-$\lambda$ is the matching eigenvalue, i.e. multiplying by $C$ only stretches it,
-it doesn't turn it. Hold those weights as a portfolio and the matching
-**eigenvalue** is that portfolio's variance (in standardised units): how much
+Eigenvectors and eigenvalues: an **eigenvector** of the correlation matrix
+is a list of weights (one per stock) with a special property: multiplying it
+by the matrix only stretches it, it doesn't turn it. The amount of stretch is
+the matching **eigenvalue**. Hold those weights as a portfolio and the
+eigenvalue is that portfolio's variance (in standardised units): how much
 of the total variance that one direction explains. The eigenvalues of a
-correlation matrix always add up to $N$. `np.linalg.eigh` finds them all.
+correlation matrix always add up to the number of assets. `np.linalg.eigh`
+finds them all.
 
 Random-matrix theory: with few days and many assets, even pure
 noise produces some big eigenvalues (if 50 stocks were truly unrelated and
@@ -94,14 +89,9 @@ def marchenko_pastur_edge(n_assets: int, n_days: int, noise_variance: float = 1.
     Marchenko-Pastur law says exactly how far they spread, so you can tell a
     real factor (eigenvalue 10) from a lucky noise direction (eigenvalue 1.9).
 
-    The formula (Marchenko-Pastur upper edge):
-
-    $$
-    \lambda_{+} = \sigma^2 \left(1 + \sqrt{N / T}\right)^2
-    $$
-
-    with $\sigma^2$ = `noise_variance`, $N$ = `n_assets` and $T$ = `n_days`.
-    For a correlation matrix of pure noise, $\sigma^2 = 1$.
+    The upper edge is `noise_variance` times the square of (1 plus the square
+    root of the aspect ratio). For a correlation matrix of pure noise,
+    `noise_variance` is 1. Lecture A1 has the formula.
 
     Args:
         n_assets: number of assets $N$ (columns of your returns table).
@@ -187,17 +177,17 @@ def pca_residuals(returns: pd.DataFrame, n_factors: int) -> pd.DataFrame:
     residual is big, it moved for its own reasons, and those moves are what
     tend to reverse.
 
-    The maths, one step per line ($T$ = number of days, $N$ = number of
-    assets, $k$ = `n_factors`; the names in backticks are the variables in the code).
-    $R$ is the returns table, and $\bar{r}$ and $s$ are each column's mean and std:
+    The steps (the names in backticks are the variables in the code):
 
-    - `standardised` $Z = (R - \bar{r}) / s$, size $T \times N$: each asset now
-      has mean 0, std 1.
-    - `correlation` $C$, size $N \times N$: the correlation matrix of the returns.
-    - `loadings` $L$, size $N \times k$: the top $k$ eigenvectors of $C$.
-    - `factor_returns` $F = Z L$, size $T \times k$: one return per factor per day.
-    - `residual_standardised` $E = Z - F L^\top$: what the factors don't explain.
-    - `residuals` $= E \cdot s$: back to return units.
+    - `standardised`: each asset's returns minus their mean, divided by their
+      std, so each asset now has mean 0, std 1.
+    - `correlation`: the correlation matrix of the returns (assets by assets).
+    - `loadings`: the top `n_factors` eigenvectors of the correlation matrix.
+    - `factor_returns`: `standardised @ loadings`, one return per factor per day.
+    - `residual_standardised`: `standardised` minus the part the factors
+      explain (`factor_returns @ loadings.T`).
+    - `residuals`: `residual_standardised` times each asset's std, back to
+      return units.
 
     Each column of `loadings` is an **eigenportfolio**: a set of weights on
     the $N$ assets whose return is one factor.
@@ -263,20 +253,15 @@ def eigenportfolio_signal(prices: pd.DataFrame, n_factors: int, window: int = 60
 
     For each day $t$ (using only rows up to $t$):
 
-    - residuals $e_{i,u}$ = `pca_residuals` of the log returns of the last
-      `window` days, with `n_factors` factors taken out ($i$ = asset, $u$ = day).
-    - cumulative residual $X_{i,u} = \sum_{v \le u} e_{i,v}$, a running total
+    - residuals: `pca_residuals` of the log returns of the last
+      `window` days, with `n_factors` factors taken out.
+    - cumulative residual: a running total of the residuals
       per asset (`residuals.cumsum()`).
-    - the signal:
+    - the signal: today's cumulative residual minus its mean over the `window`
+      days, divided by its std over those days, separately for each asset.
 
-    $$
-    s_{i,t} = \frac{X_{i,t} - \bar{X}_i}{\sigma_{X_i}}
-    $$
-
-    where $\bar{X}_i$ and $\sigma_{X_i}$ are the mean and std of $X_i$ over
-    the `window` days, separately for each asset.
     Because the residuals are demeaned inside the window, they add up to 0, so
-    the cumulative residual on day $t$ is 0 by construction. The signal is then just "how far below today's
+    the cumulative residual on the last day is 0 by construction. The signal is then just "how far below today's
     level the cumulative residual sat on average": if it spent the window
     below today's level, the stock has just risen against its factors, and
     the signal is positive (sell).

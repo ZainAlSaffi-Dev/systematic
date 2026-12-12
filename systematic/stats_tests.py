@@ -16,7 +16,7 @@ The tests come in groups:
 4. **Checks on returns and leftovers** (`ljung_box_test`, `normality_test`):
    is there autocorrelation left, and how fat are the tails?
 5. **Multiple testing** (`benjamini_hochberg`): if you run 100 tests at
-   $\alpha = 0.05$, about 5 pass by luck. This tells you which "discoveries" survive.
+   the 5% level, about 5 pass by luck. This tells you which "discoveries" survive.
 6. **Everything at once** (`run_test_battery`): one row per asset.
 
 Every test returns a plain dict with at least `stat`, `p_value` and `verdict`
@@ -107,11 +107,11 @@ def _clean_panel(
 
 
 def _schwert_max_lag(n_obs: int) -> int:
-    r"""Schwert (1989) rule for the most lags worth trying: $\lceil 12 (n / 100)^{1/4} \rceil$.
+    r"""Schwert (1989) rule for the most lags worth trying. It grows slowly with the number of rows (18 for 500 rows).
 
     We use the ceiling (round up), which is exactly what statsmodels' adfuller
     uses by default. On 500 values this gives 18, on 2,000 values 26.
-    It's capped at $\lfloor n/2 \rfloor - 2$ so short series still leave enough rows to fit.
+    It's capped at half the number of rows minus 2 so short series still leave enough rows to fit.
     """
     return max(1, min(math.ceil(12.0 * (n_obs / 100.0) ** 0.25), n_obs // 2 - 2))
 
@@ -130,22 +130,13 @@ def adf_test(series, alpha: float = 0.05) -> dict:
     and it never comes back. A small p-value rejects that, so the series is
     probably **stationary** (a fixed average it keeps returning to).
 
-    The regression it runs:
-
-    $$
-    \Delta y_t = a + \gamma\, y_{t-1} + \delta_1 \Delta y_{t-1} + \dots + \delta_p \Delta y_{t-p} + \varepsilon_t
-    $$
-
-    - $y_t$: the level of the series at step $t$.
-    - $\Delta y_t = y_t - y_{t-1}$: how much the series moved this step.
-    - $a$: a constant (the intercept).
-    - $\gamma$: how much yesterday's level pushes today's change. This is the one we test.
-    - $\delta_1, \dots, \delta_p$: weights on the last $p$ changes, there to soak up short-term patterns.
-    - $\varepsilon_t$: the noise.
-
-    If $\gamma$ is clearly below 0, a high level today predicts a fall tomorrow,
-    which is mean reversion. The test statistic is the t-stat of $\gamma$
-    ($\hat\gamma / \mathrm{SE}(\hat\gamma)$, i.e. "how many standard errors below 0").
+    The regression it runs: today's change in the series, explained by
+    yesterday's level, a constant, and the last few changes (those are there
+    to soak up short-term patterns). The coefficient on yesterday's level is
+    the one we test. If it is clearly below 0, a high level today predicts a
+    fall tomorrow, which is mean reversion. The test statistic is that
+    coefficient divided by its standard error ("how many standard errors
+    below 0"). Lecture 02a writes the regression out.
 
     Args:
         series: one series of levels (prices or a spread), e.g. a pandas Series.
@@ -160,9 +151,8 @@ def adf_test(series, alpha: float = 0.05) -> dict:
         `n_lags_used`, `n_obs` and `critical_values` (dict for 1%, 5%, 10%).
 
     Note: Changing this for your data:
-        The lags (the $\delta_1, \dots, \delta_p$ terms) soak up short-term autocorrelation
-        in the changes. We let AIC choose $p$ between 0 and the Schwert maximum,
-        $\lceil 12 (n/100)^{1/4} \rceil$. If your spread has a clear time trend, change
+        The lags (the past changes in the regression) soak up short-term autocorrelation
+        in the changes. We let AIC choose how many, between 0 and the Schwert maximum. If your spread has a clear time trend, change
         `regression="c"` to `"ct"` (constant + trend), but think hard first:
         a trending spread isn't one you want to mean-revert trade.
 
@@ -239,7 +229,7 @@ def kpss_test(series, alpha: float = 0.05) -> dict:
     Note: Changing this for your data:
         The p-value comes from a small lookup table that only covers 0.01 to
         0.10. Outside that range statsmodels returns the edge of the table, so
-        $p = 0.10$ really means $p \ge 0.10$ and $p = 0.01$ means $p \le 0.01$.
+        a reported 0.10 really means "0.10 or more" and 0.01 means "0.01 or less".
         `p_value_is_bound` tells you when that happened.
 
     Warning: When it breaks:
@@ -463,8 +453,8 @@ def johansen_test(prices: pd.DataFrame, det_order: int = 0, k_ar_diff: int = 1) 
     many stationary combinations exist, and what the weights are. Johansen
     answers both at once, and it treats every asset the same (no "A on B" order).
 
-    How the rank is picked (the **sequential rule**): test $r = 0$ first.
-    If that's rejected, test $r \le 1$, and so on. Stop at the FIRST null
+    How the rank is picked (the **sequential rule**): test "no
+    cointegrating relation" first. If that's rejected, test "at most 1", and so on. Stop at the FIRST null
     you can't reject; that's the rank. (Just counting how many rows reject,
     which some code does, is wrong: a later row can reject by luck after an
     earlier one didn't.)
@@ -481,12 +471,12 @@ def johansen_test(prices: pd.DataFrame, det_order: int = 0, k_ar_diff: int = 1) 
 
     Returns:
         A dict with `rank` (number of cointegrating relations), `stat` (the
-        trace statistic for $r = 0$), `p_value` (always NaN: statsmodels only
+        trace statistic for the null of rank 0), `p_value` (always NaN: statsmodels only
         gives critical values, not p-values), `verdict`, `trace_stats` and
-        `critical_values_95` (arrays, one per null $\text{rank} \le r$),
+        `critical_values_95` (arrays, one per null: rank at most 0, at most 1, and so on),
         `hedge_weights` (Series: the first cointegrating vector, scaled so the
-        first asset has weight 1) and `spread` (the prices times the weights,
-        $\sum_i w_i P_i$).
+        first asset has weight 1) and `spread` (each price times its weight,
+        added up).
 
     Note: Changing this for your data:
         Read `hedge_weights` as a portfolio: weights $(1, -0.8, -0.3)$ means
@@ -569,19 +559,15 @@ def hurst_exponent(series, max_lag: int = 50) -> dict:
     r"""Hurst exponent: one number for "mean-reverting, random, or trending".
 
     Why you'd use it: a quick descriptive check on a spread. It measures how
-    fast the typical move grows as you look further ahead:
-
-    $$
-    \mathrm{std}(y_{t+\tau} - y_t) \propto \tau^H
-    $$
-
-    where $y_t$ is the level and $\tau$ is the lag.
+    fast the typical move grows as you look further ahead: the standard
+    deviation of the move over a lag grows like the lag raised to the power
+    $H$, and $H$ is the Hurst exponent.
 
     - $H = 0.5$: random walk (moves grow like the square root of time).
     - $H < 0.5$: mean-reverting (moves grow slower, because it keeps getting pulled back).
     - $H > 0.5$: trending (moves grow faster, because moves keep going the same way).
 
-    We estimate $H$ as the slope of $\log(\text{std of moves})$ against $\log \tau$. This is
+    We estimate $H$ as the slope of the log of the std of moves against the log of the lag. This is
     the "variance of lagged differences" method, run on the LEVELS.
 
     There's no p-value on purpose. The sampling noise of this slope is big
@@ -596,7 +582,7 @@ def hurst_exponent(series, max_lag: int = 50) -> dict:
             noisier, because there are fewer long moves to average over.
 
     Returns:
-        A dict with `stat` ($= H$), `hurst` ($= H$), `p_value` (always NaN, see
+        A dict with `stat` and `hurst` (both the Hurst exponent), `p_value` (always NaN, see
         above), `verdict`, `lags` and `typical_move` (the std at each lag,
         so you can plot the log-log line yourself).
 
@@ -606,7 +592,7 @@ def hurst_exponent(series, max_lag: int = 50) -> dict:
 
     Warning: When it breaks:
         Some code multiplies the slope by 2. That's only right if you fit the
-        VARIANCE (which grows like $\tau^{2H}$). Fit the std and multiply by 2,
+        VARIANCE (which grows like the lag to the power $2H$). Fit the std and multiply by 2,
         and a random walk reads about 1.0, so everything looks "trending".
         We fit the std and don't multiply. On short samples $H$ is very noisy.
 
@@ -648,11 +634,10 @@ def variance_ratio_test(series, lag: int = 10, alpha: float = 0.05) -> dict:
     Why you'd use it: for a random walk, the variance of a 10-step move is
     exactly 10 times the variance of a 1-step move. If it's LESS (ratio below
     1), moves partly cancel out: mean reversion. If it's MORE, moves pile up:
-    momentum. The **null hypothesis** is "random walk" ($VR = 1$).
+    momentum. The **null hypothesis** is "random walk" (a ratio of 1).
 
-    $$
-    VR(q) = \frac{\mathrm{Var}(q\text{-step change})}{q \cdot \mathrm{Var}(1\text{-step change})}
-    $$
+    The ratio is the variance of a several-step change, divided by the number
+    of steps times the variance of a 1-step change.
 
     The p-value uses the heteroskedasticity-robust z-score from Lo and
     MacKinlay (1988), which stays valid when volatility changes over time
@@ -662,8 +647,8 @@ def variance_ratio_test(series, lag: int = 10, alpha: float = 0.05) -> dict:
     Args:
         series: one series of levels (prices or a spread). It's differenced
             inside to get the 1-step changes. Pass log prices for % returns.
-        lag: $q$, the horizon in steps. 2 only checks next-step reversal, which
-            a spread with a half-life of 20 barely shows ($VR(2) \approx 0.98$).
+        lag: the horizon in steps. 2 only checks next-step reversal, which
+            a spread with a half-life of 20 barely shows (a ratio of about 0.98 at lag 2).
             10 catches half-lives from a few steps to a few dozen.
         alpha: significance level.
 
@@ -677,8 +662,8 @@ def variance_ratio_test(series, lag: int = 10, alpha: float = 0.05) -> dict:
         testing, so don't cherry-pick the one that passes.
 
     Warning: When it breaks:
-        It uses overlapping $q$-step changes, so with $q$ close to the sample size
-        the estimate is junk; keep $q$ well under $n / 10$. A one-off level jump
+        It uses overlapping `lag`-step changes, so with `lag` close to the sample size
+        the estimate is junk; keep `lag` well under a tenth of the sample size. A one-off level jump
         looks like momentum at short lags.
 
     Examples:
@@ -764,23 +749,19 @@ def ljung_box_test(series, lags: int | None = None, alpha: float = 0.05) -> dict
     **null hypothesis** is "no autocorrelation at any lag up to `lags`".
     Small p-value = there's some pattern over time.
 
-    $$
-    Q = n (n + 2) \sum_{k=1}^{L} \frac{\rho_k^2}{n - k}
-    $$
-
-    where $n$ is the number of values, $L$ is `lags`, and $\rho_k$ is the
-    correlation between the series and itself $k$ steps ago. Squaring means
-    positive and negative autocorrelations both push $Q$ up.
+    The statistic adds up the squared autocorrelations at lags 1 to `lags`,
+    each scaled by the sample size. Squaring means positive and negative
+    autocorrelations both push it up.
 
     Args:
         series: returns or residuals (NOT price levels: levels are always
             autocorrelated, so the test would trivially reject).
         lags: how many lags to test together. None = the Schwert rule,
-            $\lceil 12 (n/100)^{1/4} \rceil$, about 18 for 500 points.
+            about 18 for 500 points.
         alpha: significance level.
 
     Returns:
-        A dict with `stat` ($Q$), `p_value`, `rejects_null`, `verdict`, `lags`.
+        A dict with `stat`, `p_value`, `rejects_null`, `verdict`, `lags`.
 
     Note: Changing this for your data:
         For volatility clustering (big moves follow big moves) run it on
@@ -820,22 +801,22 @@ def normality_test(series, alpha: float = 0.05) -> dict:
     are: they have **fat tails** (big moves happen far more often than a bell
     curve says). The **null hypothesis** is "normal". Small p-value = not normal.
 
-    $$
-    JB = \frac{n}{6} \left( S^2 + \frac{(K - 3)^2}{4} \right)
-    $$
+    The statistic combines two numbers:
 
-    - $n$: the number of values.
-    - $S$: the skew, lopsidedness. Negative = big drops more common than big jumps.
-    - $K$: the kurtosis, tail weight. A normal has $K = 3$, so "excess kurtosis" is $K - 3$.
-      Above 0 = fat tails.
+    - the skew (lopsidedness). Negative = big drops more common than big jumps.
+    - the kurtosis (tail weight). A normal has kurtosis 3, so "excess kurtosis"
+      is the kurtosis minus 3. Above 0 = fat tails.
+
+    It is 0 when the skew is 0 and the kurtosis is 3, and it grows as either
+    one moves away from that.
 
     Args:
         series: returns or residuals (not price levels).
         alpha: significance level.
 
     Returns:
-        A dict with `stat` ($JB$), `p_value`, `rejects_null`, `verdict`,
-        `skew` ($S$) and `excess_kurtosis` ($K - 3$).
+        A dict with `stat`, `p_value`, `rejects_null`, `verdict`,
+        `skew` and `excess_kurtosis` (kurtosis minus 3).
 
     Note: Changing this for your data:
         If returns are fat-tailed, size positions off the real distribution
@@ -892,15 +873,10 @@ def benjamini_hochberg(p_values, fdr: float = 0.05) -> dict:
     discovery rate (FDR)**: on average, at most `fdr` of the results you keep
     are flukes.
 
-    The rule: sort the $m$ p-values from smallest to largest,
-    $p_{(1)} \le \dots \le p_{(m)}$. Find the largest $k$ with
-
-    $$
-    p_{(k)} \le \frac{k}{m} q
-    $$
-
-    where $q$ is `fdr`. Keep the $k$ smallest. So the smallest p-value has to
-    beat $q / m$, the 2nd beats $2q / m$, and so on.
+    The rule: sort the p-values from smallest to largest. The smallest has to
+    be below `fdr` divided by the number of tests, the 2nd below twice that,
+    the 3rd below three times that, and so on. Find the last one that passes
+    its bar, and keep it and every p-value smaller than it.
 
     Args:
         p_values: a list/array/Series of p-values, one per test.
@@ -909,8 +885,8 @@ def benjamini_hochberg(p_values, fdr: float = 0.05) -> dict:
     Returns:
         A dict with `reject` (bool array, same order as the input: True = a
         discovery that survives), `adjusted_p_values` (compare these to `fdr`
-        directly), `n_tests`, `n_raw_significant` (how many had $p < q$ before
-        correction), `expected_by_chance` ($q m$, how many would pass by
+        directly), `n_tests`, `n_raw_significant` (how many had a p-value below `fdr` before
+        correction), `expected_by_chance` (`fdr` times the number of tests, how many would pass by
         luck if every null were true), `n_discoveries`, and `verdict`.
 
     Note: Changing this for your data:

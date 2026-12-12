@@ -108,15 +108,14 @@ def band_state_machine(score: pd.Series, entry: float = 2.0, exit: float = 0.5) 
     why it's called a **state machine**: the answer at row $t$ depends on the
     score AND on the state you were in at row $t-1$.
 
-    The rules, with `state` = what you hold (+1 long, -1 short, 0 flat), $s$ =
-    `score`, $e$ = `entry` and $x$ = `exit`:
+    The rules, with `state` = what you hold (+1 long, -1 short, 0 flat):
 
-    - flat and $s > e$: go short ($-1$). It's too high, bet it comes down.
-    - flat and $s < -e$: go long ($+1$). It's too low, bet it comes up.
-    - short and $s \le x$: close (0). It came back down, take the profit.
-    - long and $s \ge -x$: close (0).
-    - short and $s < -e$: flip straight to long (it overshot all the way).
-    - long and $s > e$: flip straight to short.
+    - flat and the score is above `entry`: go short (-1). It's too high, bet it comes down.
+    - flat and the score is below `-entry`: go long (+1). It's too low, bet it comes up.
+    - short and the score is at or below `exit`: close (0). It came back down, take the profit.
+    - long and the score is at or above `-exit`: close (0).
+    - short and the score is below `-entry`: flip straight to long (it overshot all the way).
+    - long and the score is above `entry`: flip straight to short.
     - anything else: keep the state you had.
 
     Args:
@@ -304,9 +303,9 @@ def pairs_ou(
     Why you'd use it: rolling bands move around, and after a big jump they
     blow out wide right when you want a signal. If you believe the spread is
     an Ornstein-Uhlenbeck process (it keeps getting pulled back to one fixed
-    mean), the model gives you that mean $\mu$ and its long-run (equilibrium)
-    std $\sigma_{eq}$. Those are constant, so the bands $\mu \pm k\,\sigma_{eq}$
-    are too ($k$ = `entry_std` to open, `exit_std` to close).
+    mean), the model gives you that mean and its long-run (equilibrium)
+    std. Those are constant, so the bands are too: the mean plus or minus
+    `entry_std` stds to open, `exit_std` stds to close.
 
     Args:
         prices: DataFrame with one column per asset.
@@ -454,26 +453,22 @@ def ema_reversion(
     even cheaper. So here the size is proportional to the deviation:
     `units` at the threshold, twice `units` at twice the threshold, and so on,
     capped at `max_multiple` times `units` so a runaway trend can't blow you up.
-    With deviation $d_t = p_t - E_t$ (price minus EMA), threshold $T$, `units`
-    $u$ and `max_multiple` $M$:
-
-    $$
-    \text{position}_t = -u \cdot \mathrm{clip}\left(\frac{d_t}{T}, -M, M\right)
-    \quad \text{if } |d_t| > T, \text{ else } 0
-    $$
+    The position is always against the deviation: short when the price is above
+    the EMA, long when it is below, and 0 while the deviation is inside the
+    threshold.
 
     Args:
         prices: a pandas Series of prices (e.g. the mid price).
         span: EMA span (see `signals.ema`). Bigger = smoother fair value.
-            $\alpha = 2 / (\text{span} + 1)$, where $\alpha$ is the weight the EMA gives
-            the newest price (the rest goes to the old EMA). The IMC code used
-            $\alpha = 0.15$, so span $\approx 12$.
+            The EMA gives the newest price a weight of 2 divided by (`span` + 1)
+            (the rest goes to the old EMA). The IMC code used a weight of
+            0.15, so a span of about 12.
         threshold: how far from the EMA (in PRICE units) before you trade.
             It's specific to each asset: the IMC value was 14 for SQUID_INK.
             Bigger = fewer trades.
         units: position size when the deviation is exactly `threshold`.
-        max_multiple: the cap $M$. The position never goes past
-            $M u$ either way.
+        max_multiple: the cap. The position never goes past
+            `max_multiple` times `units` either way.
 
     Returns:
         A pandas Series of target positions, same index as `prices`.
@@ -534,8 +529,7 @@ def basket_arbitrage(
 
     Why you'd use it: an ETF is worth the weighted sum of its components (its
     fair value, or **NAV**, net asset value). The **premium** is
-    $P_{ETF} - \sum_i w_i P_i$, with $w_i$ the weight and $P_i$ the price of
-    component $i$. When the premium's z-score is above
+    the ETF price minus that weighted sum. When the premium's z-score is above
     `entry_z`, the ETF is expensive: sell 1 ETF and buy `weight` units of
     each component. When it's below `-entry_z`, do the opposite.
 
@@ -557,13 +551,13 @@ def basket_arbitrage(
         window: rows in the rolling mean and std of the premium.
         entry_z: open a trade when $|z|$ of the premium goes above this.
         exit_z: close when it comes back inside this. Must be smaller than `entry_z`.
-        units: how many ETFs one trade is. Each component gets $w_i \times$ `units`.
+        units: how many ETFs one trade is. Each component gets its weight times `units`.
         hedge_components: True = trade both legs (arbitrage), False = ETF only.
 
     Returns:
         A DataFrame of target positions, same index and columns as `prices`.
         With `hedge_components=True`, every row has
-        component position $= -w_i \times$ ETF position.
+        component position equal to minus its weight times the ETF position.
 
     Note: Changing this for your data:
         If the premium has a fixed offset (fees, a cash component), the rolling
@@ -657,7 +651,7 @@ def creation_redemption_arbitrage(
 
     Note: Changing this for your data:
         Work out `creation_cost` honestly: half the bid-ask spread of the ETF
-        plus $w_i$ times the half-spread of every component $i$ is the bare minimum.
+        plus each component's weight times its half-spread is the bare minimum.
 
     Warning: When it breaks:
         If the premium has a permanent offset (fees, a cash buffer) and you
@@ -714,12 +708,9 @@ def inventory_skewed_quotes(
     move both quotes DOWN, so your ask is more attractive (you sell more) and
     your bid less attractive (you buy less). When short, move them up.
 
-    $$
-    \text{bid} = F - h - k q, \qquad \text{ask} = F + h - k q
-    $$
-
-    where $F$ is `fair_value`, $h$ is `half_spread`, $k$ is `skew_per_unit`
-    and $q$ is `position`.
+    The bid is `fair_value` minus `half_spread`, the ask is `fair_value` plus
+    `half_spread`, and both are then moved down by `skew_per_unit` times
+    `position`.
 
     Args:
         fair_value: a pandas Series of what you think the asset is worth
@@ -729,7 +720,7 @@ def inventory_skewed_quotes(
         half_spread: distance from fair value to each quote when you're flat.
             Bigger = more profit per fill, fewer fills.
         skew_per_unit: how far both quotes move per unit you hold.
-            Default $h / Q$ ($Q$ = `max_position`): at the full limit the quotes
+            Default `half_spread / max_position`: at the full limit the quotes
             move by a whole half-spread, so your ask sits right on fair value
             (you're happy to sell at fair just to get rid of inventory).
 
@@ -798,8 +789,7 @@ def simulate_market_making(
        your bid, someone sold to you: you buy `order_size` at your bid. If
        the best bid at $t+1$ is at or above your ask, you sell at your ask.
        No buying past $+Q$, no selling past $-Q$ ($Q$ = `max_position`).
-    3. $\text{equity} = \text{cash} + q \cdot \text{mid}$, with $q$ the
-       position (the position valued at the mid, which is called
+    3. Equity is cash plus the position valued at the mid (which is called
        **marking to market**).
 
     How optimistic is this fill model? Very, in some ways:

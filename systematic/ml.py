@@ -236,12 +236,8 @@ def make_lag_features(
 def make_target(prices: pd.Series, horizon: int = 1, kind: str = "regression") -> pd.Series:
     r"""The thing the model predicts: the return over the NEXT `horizon` rows (or its sign).
 
-    $$
-    y_t = \frac{p_{t+h}}{p_t} - 1
-    $$
-
-    where $p_t$ is the price on row $t$ and $h$ = `horizon`. For
-    "classification" the target is the sign of $y_t$.
+    It is the price `horizon` rows ahead divided by today's price, minus 1.
+    For "classification" the target is the sign of that return.
 
     Why you'd use it: you trade on what happens next, so that's what you
     predict. We predict the *return*, not the price: predicting tomorrow's price
@@ -561,12 +557,8 @@ def walk_forward_predict(
 def information_coefficient(predictions, realised, method: str = "spearman") -> float:
     r"""The IC: correlation between what you predicted and what actually happened.
 
-    $$
-    \text{IC} = \rho(\hat{y}, y)
-    $$
-
-    where $\hat{y}$ is the forecast, $y$ the realised return and $\rho$ the
-    correlation (of ranks for Spearman, of raw values for Pearson).
+    It is the correlation between the forecasts and the realised returns
+    (of ranks for Spearman, of raw values for Pearson).
 
     Why you'd use it: it's the standard score for return forecasts. Spearman
     (the default) is the correlation of the RANKS, so it only asks "when you
@@ -577,8 +569,9 @@ def information_coefficient(predictions, realised, method: str = "spearman") -> 
     explains a tiny slice of them: $R^2$ on returns of 0.001 to 0.01 is normal, and
     an IC of 0.02-0.05 can be worth real money, because you get to use it on
     thousands of trades (the edge per trade is small, but it adds up and the
-    noise averages out). Rough noise level: with $N$ independent predictions an
-    IC within about $\pm 2/\sqrt{N}$ of zero could be pure luck ($\pm 0.04$ for $N = 2500$).
+    noise averages out). Rough noise level: an IC closer to zero than 2 divided by the square
+    root of the number of independent predictions could be pure luck (that is
+    0.04 for 2,500 predictions).
 
     This is the **time-series** IC (one asset, correlation across time). The
     cross-sectional IC (across assets, one day at a time, then averaged) is the
@@ -601,9 +594,9 @@ def information_coefficient(predictions, realised, method: str = "spearman") -> 
         instead (an IC on two values is mostly a hit rate in disguise).
 
     Warning: When it breaks:
-        With overlapping targets ($h > 1$, $h$ = `horizon`) neighbouring rows are nearly the
-        same observation, so the $\pm 2/\sqrt{N}$ band is too narrow: $N$ is really
-        about $N / h$. And trying 20 models and reporting the best IC
+        With overlapping targets (`horizon` above 1) neighbouring rows are nearly the
+        same observation, so the noise band above is too narrow: the number of independent
+        predictions is really about the number of rows divided by `horizon`. And trying 20 models and reporting the best IC
         overstates it.
 
     Examples:
@@ -652,8 +645,8 @@ def classification_report_simple(predicted_sign, realised_sign) -> dict:
         `hit_rate`: fraction of rows where the predicted direction was right.
         `always_up_hit_rate`: the hit rate you'd get by always saying "up"
         (just the fraction of rows that went up).
-        `edge`: $H - \max(U, 1 - U)$, with $H$ = `hit_rate` and
-        $U$ = `always_up_hit_rate`, i.e. how much you beat the better of "always up" and "always down".
+        `edge`: `hit_rate` minus the better of `always_up_hit_rate` and one
+        minus it, i.e. how much you beat the better of "always up" and "always down".
         Positive = better than the trivial guess. Note the trivial guess
         peeks a little (it knows which way the test period trended), so this is
         a tough bar.
@@ -741,11 +734,10 @@ def pca_factors(returns: pd.DataFrame, n_components: int, train_len: int | None 
         `explained_variance_ratio`: Series, the fraction of total variance each
         factor explains (in the rows it was fitted on).
         `factor_returns`: DataFrame (time $\times$ factors), each factor's return
-        per row, $f_t = L^\top (r_t - \bar{r})$.
+        per row (the demeaned asset returns times the loadings).
         `residual_returns`: DataFrame like `returns`: returns minus their mean
-        minus the part explained by the factors, $e_t = r_t - \bar{r} - L f_t$.
-        Here $r_t$ is the row of asset returns, $\bar{r}$ its mean over the fit
-        rows and $L$ the loadings matrix.
+        minus the part explained by the factors (the factor returns times the
+        loadings). The mean is taken over the fit rows.
 
     Note: Changing this for your data:
         Assets with big volatility dominate PCA on raw returns. To give every
@@ -814,16 +806,9 @@ def predictions_to_positions(predictions: pd.Series, threshold: float = 0.0, max
     Why you'd use it: a model gives you a number; a backtest needs a position.
     The threshold stops you trading on forecasts too small to beat your costs.
 
-    $$
-    q_t = \begin{cases}
-    +Q & \text{if } \hat{y}_t > \tau \text{ (long)} \\
-    -Q & \text{if } \hat{y}_t < -\tau \text{ (short)} \\
-    0 & \text{otherwise (flat)}
-    \end{cases}
-    $$
-
-    with $\hat{y}_t$ the forecast on row $t$, $\tau$ = `threshold` and
-    $Q$ = `max_position`.
+    The position is `+max_position` (long) when the forecast is above
+    `threshold`, `-max_position` (short) when it is below `-threshold`, and 0
+    (flat) otherwise.
 
     Args:
         predictions: Series of forecasts (returns, or +1/-1 from a classifier),

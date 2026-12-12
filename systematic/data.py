@@ -106,11 +106,7 @@ def load_price_panel(path: str | Path) -> pd.DataFrame:
 def random_walk(n_steps: int = 1000, start: float = 100.0, vol: float = 1.0, seed: int = 0) -> pd.Series:
     r"""A random walk: each step is the last price plus random noise.
 
-    $$
-    p_t = p_{t-1} + \varepsilon_t, \qquad \varepsilon_t \sim N(0, \sigma^2)
-    $$
-
-    where $\sigma$ is `vol`.
+    The noise is normal with mean 0 and standard deviation `vol`.
 
     Why you'd use it: this is the "no edge" case. A random walk has no average
     it comes back to, so a mean-reversion test *should fail* on it. If your test
@@ -166,14 +162,10 @@ def ou_process(
 
     Note: Changing this for your data:
         This is the discrete version, which is the same as an AR(1)
-        (autoregressive of order 1):
-
-        $$
-        x_t - \mu = \phi\, (x_{t-1} - \mu) + \varepsilon_t, \qquad \phi = 0.5^{1/h}
-        $$
-
-        with $\mu$ = `mean`, $h$ = `half_life` and $\varepsilon_t$ a normal
-        shock with standard deviation `vol`. Use it as-is for tick or daily data.
+        (autoregressive of order 1): each step keeps a fixed fraction of the
+        gap from `mean` (the fraction that makes the gap halve every
+        `half_life` steps) and adds a normal shock with standard deviation
+        `vol`. Use it as-is for tick or daily data.
 
     Warning: When it breaks:
         `half_life` must be $> 0$. A huge half-life (say 10,000 with `n_steps=1000`)
@@ -203,9 +195,9 @@ def cointegrated_pair(
 ) -> pd.DataFrame:
     r"""Two prices that wander around but stay tied together. The classic pairs trade.
 
-    Why you'd use it: B is a random walk, and $A = \beta B + s$, where $s$ is an
-    OU spread and $\beta$ = `hedge_ratio`. So A and B are each non-stationary
-    (they wander), but $A - \beta B$ is stationary (it keeps coming back). That's exactly what **cointegration**
+    Why you'd use it: B is a random walk, and A is `hedge_ratio` times B plus an
+    OU spread. So A and B are each non-stationary
+    (they wander), but A minus `hedge_ratio` times B is stationary (it keeps coming back). That's exactly what **cointegration**
     means. Use this to check that a cointegration test finds the pair and that
     your hedge ratio estimate comes out close to `hedge_ratio`.
 
@@ -247,7 +239,7 @@ def etf_basket(
     r"""An ETF (a basket) plus the stocks inside it, where the ETF sometimes drifts away from fair value.
 
     Why you'd use it: the fair value of an ETF is the weighted sum of its
-    components, $\sum_i w_i P_i$ ($w_i$ units of component $i$, at price $P_i$). The ETF's market price wobbles around that fair value, and that
+    components (units of each component times its price, added up). The ETF's market price wobbles around that fair value, and that
     wobble is what basket arbitrage trades. Here the wobble is an OU process
     with a known half-life, so you can check your strategy finds it.
 

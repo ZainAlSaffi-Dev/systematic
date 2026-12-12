@@ -80,20 +80,15 @@ def james_stein_shrink(estimates, noise_variance: float = 1.0):
     everything by that much. It's provably better on average (lower total
     squared error) than the raw estimates whenever you have 3 or more.
 
-    The formula, for $m$ estimates $z_1, \dots, z_m$ each with noise variance $\sigma^2$:
+    How it works (lecture A4 has the formula): every estimate is multiplied by
+    the same factor between 0 and 1. The factor compares the total squared
+    size of the estimates with what noise alone would give (the number of
+    estimates times `noise_variance`). If the two are about equal, the
+    estimates look like pure noise and the factor is near 0. If the estimates
+    are much bigger than noise, the factor is near 1.
 
-    $$
-    c = \max\left(0,\ 1 - \frac{(m - 2)\, \sigma^2}{\sum_i z_i^2}\right),
-    \qquad \hat{z}_i = c\, z_i
-    $$
-
-    - $m$: how many estimates.
-    - $\sigma^2$: the noise variance of each estimate, `noise_variance` (1 for z-scores).
-    - $\sum_i z_i^2$: the total squared size of the estimates. If that's about
-      what noise alone would give ($m \sigma^2$), the factor $c$ is near 0.
-
-    The $\max(0, \dots)$ is the **positive part**: without it, a tiny sum would
-    give a negative factor and flip every sign, which is silly.
+    The factor is never allowed below 0 (the **positive part**): without that,
+    a tiny total would give a negative factor and flip every sign, which is silly.
 
     Args:
         estimates: a Series, list or 1-D array of estimates, all on the same
@@ -107,8 +102,7 @@ def james_stein_shrink(estimates, noise_variance: float = 1.0):
 
     Note: Changing this for your data:
         This shrinks towards 0. To shrink towards the average instead, pass
-        `estimates - estimates.mean()`, add the mean back afterwards, and the
-        maths uses $m - 3$ instead of $m - 2$.
+        `estimates - estimates.mean()`, and add the mean back afterwards.
 
     Warning: When it breaks:
         If the estimates have different noise levels (one stock has 1,000 days
@@ -138,22 +132,19 @@ def tweedie_shrink(z_scores):
     crush the 45 and leave the 5 alone. Tweedie's formula does that, using
     the shape of the whole crowd of z-scores to judge each one.
 
-    The formula (Tweedie / Efron), for $z = \mu + \varepsilon$ (true value
-    $\mu$ plus noise $\varepsilon$ with variance 1):
+    How it works (Tweedie / Efron; lecture A4 has the formula): each z-score is
+    a true value plus noise with variance 1. The best guess of the true value
+    is the z-score plus the slope of the log-density at that point.
 
-    $$
-    E[\mu \mid z] = z + \frac{d}{dz} \log f(z)
-    $$
-
-    - $f(z)$: the density of ALL the z-scores together (how crowded each value
+    - The density is that of ALL the z-scores together (how crowded each value
       is). We estimate it with a **Gaussian KDE** (kernel density estimate: a
       smooth histogram made by putting a little bell curve on each point).
-    - $\frac{d}{dz} \log f(z)$: the slope of the log-density. In a crowded region
-      sloping down away from 0, this points back towards 0, so $z$ gets pulled in.
-      Far out in a quiet tail the density is flat-ish, so the pull is weak.
+    - The slope of the log-density: in a crowded region sloping down away from
+      0, it points back towards 0, so the z-score gets pulled in. Far out in a
+      quiet tail the density is flat-ish, so the pull is weak.
 
     Two safety rules on top (the formula is noisy at the edges):
-    the result never gets further from 0 than $z$ was, and it never flips sign
+    the result never gets further from 0 than the z-score was, and it never flips sign
     (it stops at 0 instead).
 
     Args:
@@ -217,7 +208,7 @@ def denoise_covariance(returns: pd.DataFrame) -> pd.DataFrame:
     2. Eigen-decompose it. Any eigenvalue below the Marchenko-Pastur edge
        (`factors.marchenko_pastur_edge(N, T)`) is treated as noise.
     3. Replace all the noise eigenvalues by their average. The sum of the
-       eigenvalues (the **trace**, here $N$) stays the same, so the total
+       eigenvalues (the **trace**, here the number of assets) stays the same, so the total
        variance doesn't change.
     4. Rebuild the correlation, set its diagonal back to exactly 1, and
        multiply the stds back in.

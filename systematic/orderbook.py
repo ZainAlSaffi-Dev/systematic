@@ -72,11 +72,7 @@ def best_ask(book: pd.DataFrame) -> pd.Series:
 def mid_price(book: pd.DataFrame) -> pd.Series:
     r"""Halfway between the best bid and the best ask. The standard "price" of an asset.
 
-    $$
-    \text{mid} = \frac{b + a}{2}
-    $$
-
-    where $b$ is the best bid and $a$ is the best ask.
+    It is the best bid plus the best ask, divided by 2.
 
     Why you'd use it: almost every signal (z-scores, cointegration, returns) needs
     one number per timestamp, and the mid is the usual choice.
@@ -102,7 +98,7 @@ def mid_price(book: pd.DataFrame) -> pd.Series:
 
 
 def spread(book: pd.DataFrame) -> pd.Series:
-    r"""Best ask minus best bid: the cost of crossing the book, $a - b$.
+    r"""Best ask minus best bid: the cost of crossing the book.
 
     Why you'd use it: if you buy at the ask and immediately sell at the bid,
     you lose the spread. Any signal that predicts a move smaller than the spread
@@ -118,7 +114,7 @@ def spread(book: pd.DataFrame) -> pd.Series:
         For a spread in percent, divide by `mid_price(book)`.
 
     Warning: When it breaks:
-        A negative spread means the book is "crossed" ($b > a$). That's
+        A negative spread means the book is "crossed" (best bid above best ask). That's
         usually bad data, so filter those rows out.
 
     Examples:
@@ -135,13 +131,8 @@ def microprice(book: pd.DataFrame) -> pd.Series:
     microprice moves towards the ask to reflect that. It's often a better
     estimate of "fair value" than the plain mid.
 
-    The formula weights each side's price by the *other* side's volume:
-
-    $$
-    \text{microprice} = \frac{b\, V_a + a\, V_b}{V_b + V_a}
-    $$
-
-    where $b$, $a$ are the best bid and ask prices, and $V_b$, $V_a$ their volumes.
+    It is a weighted average of the best bid and the best ask, where each
+    price is weighted by the volume on the *other* side.
 
     Args:
         book: order book DataFrame with level-1 prices and volumes.
@@ -200,9 +191,9 @@ def vwap_mid(book: pd.DataFrame) -> pd.Series:
         book: order book DataFrame with any number of levels.
 
     Returns:
-        A Series: $(\text{VWAP}_{bid} + \text{VWAP}_{ask}) / 2$, where each
-        side's VWAP is $\sum_i p_i v_i / \sum_i v_i$ over its levels $i$
-        (price $p_i$, volume $v_i$).
+        A Series: the average of the bid side's VWAP and the ask side's VWAP.
+        Each side's VWAP is the sum of price times volume over its levels,
+        divided by the total volume.
 
     Note: Changing this for your data:
         To use only the top $N$ levels, slice the level list below:
@@ -229,11 +220,8 @@ def weighted_vwap_mid(book: pd.DataFrame, levels: int | None = None) -> pd.Serie
     the side with less total volume. It is also called a multi-level
     microprice or a depth-weighted mid.
 
-    $$
-    \text{weighted VWAP mid} = \frac{\text{VWAP}_{bid}\, V_a + \text{VWAP}_{ask}\, V_b}{V_b + V_a}
-    $$
-
-    where $V_b$ and $V_a$ are the total bid and ask volumes over the levels used.
+    It is a weighted average of the two side VWAPs, where each side's VWAP is
+    weighted by the total volume on the *other* side.
 
     Args:
         book: order book DataFrame with any number of levels.
@@ -274,12 +262,8 @@ def max_volume_mid(book: pd.DataFrame) -> pd.Series:
     makers and move less. Their midpoint is a steadier "fair price". People
     also call it the wall mid or the popular mid.
 
-    $$
-    \text{max-volume mid} = \frac{b^{*} + a^{*}}{2}
-    $$
-
-    where $b^{*}$ is the bid price whose level has the largest bid volume and
-    $a^{*}$ is the ask price whose level has the largest ask volume.
+    It is the price of the bid level with the largest volume plus the price
+    of the ask level with the largest volume, divided by 2.
 
     Args:
         book: order book DataFrame with any number of levels.
@@ -321,11 +305,8 @@ def trade_vwap(trade_prices: pd.Series, trade_volumes: pd.Series, window: int) -
     people really pay recently?", and it is the usual benchmark for judging
     whether you bought or sold at a good price.
 
-    $$
-    \text{VWAP}_t = \frac{\sum_{k=0}^{w-1} p_{t-k}\, q_{t-k}}{\sum_{k=0}^{w-1} q_{t-k}}
-    $$
-
-    where $p$ is the trade price, $q$ the traded quantity and $w$ = `window`.
+    It is the sum of price times quantity over the last `window` trades,
+    divided by the sum of the quantities.
 
     Args:
         trade_prices: a Series of trade prices, one row per trade (or per time bar).
@@ -369,12 +350,12 @@ def book_imbalance(book: pd.DataFrame, levels: int = 1) -> pd.Series:
         levels: how many levels to add up on each side. 1 = just the top.
 
     Returns:
-        A Series between $-1$ and $+1$: $I = \frac{V_b - V_a}{V_b + V_a}$,
-        where $V_b$ and $V_a$ are the bid and ask volumes summed over `levels`.
+        A Series between $-1$ and $+1$: bid volume minus ask volume, divided by
+        their total, with the volumes summed over `levels`.
 
     Note: Changing this for your data:
         If you only have trades (no book), a similar idea is the trade-sign
-        imbalance: $(V_{buy} - V_{sell}) / V_{total}$ over a window.
+        imbalance: buy volume minus sell volume, divided by total volume, over a window.
 
     Warning: When it breaks:
         It's a short-term signal. Over minutes or days it predicts very little,
