@@ -62,8 +62,17 @@ def load_order_book(path: str | Path, product: str, sep: str = ";") -> pd.DataFr
         >>> book = load_order_book(SAMPLE_DIR / "prosperity_basket_day.csv", "CROISSANTS")
     """
     all_rows = pd.read_csv(path, sep=sep)
+    missing_columns = [column for column in ("timestamp", "product") if column not in all_rows.columns]
+    if missing_columns:
+        raise ValueError(
+            f"the file has no {missing_columns} column. Columns found: {list(all_rows.columns)[:8]}. "
+            "One long column name with separators inside it means `sep` is wrong for this file."
+        )
     # Keep only the rows for the product we asked for.
     product_rows = all_rows[all_rows["product"] == product]
+    if len(product_rows) == 0:
+        # Without this check a typo in the name gives an empty book and a confusing error much later.
+        raise ValueError(f"product {product!r} is not in the file. Products in it: {sorted(all_rows['product'].unique())}")
     # Keep only the order book columns (bid_*, ask_*), and drop things like profit_and_loss.
     book_columns = [column for column in product_rows.columns if column.startswith(("bid_", "ask_"))]
     return product_rows.set_index("timestamp")[book_columns].astype(float)

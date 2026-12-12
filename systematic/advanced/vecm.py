@@ -50,7 +50,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from statsmodels.tsa.vector_ar.vecm import VECM, select_coint_rank
+from statsmodels.tsa.vector_ar.vecm import VECM
+
+from systematic.stats_tests import _johansen_rank
 
 
 def _check_price_panel(prices: pd.DataFrame, min_rows: int) -> None:
@@ -139,10 +141,11 @@ def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, 
         # needs YESTERDAY's level. That mismatch finds a relation in about 9%
         # of pure random walks at the 5% level. With 1 lag it is about 7%.
         rank_test_lags = max(k_ar_diff, 1)
-        rank_test = select_coint_rank(
-            price_values, det_order=0, k_ar_diff=rank_test_lags, method="trace", signif=signif
-        )
-        rank = int(rank_test.rank)
+        #
+        # _johansen_rank is the same rank picker `stats_tests.johansen_test`
+        # uses. Its last step uses a stricter critical value, so a good
+        # cointegrated pair is not mistaken for "every price is stationary".
+        rank = _johansen_rank(price_values, det_order=0, k_ar_diff=rank_test_lags, signif=signif)[0]
     if not isinstance(rank, (int, np.integer)) or not 0 <= rank <= n_assets:
         raise ValueError(f"rank must be a whole number between 0 and the number of assets ({n_assets}), got {rank!r}")
 

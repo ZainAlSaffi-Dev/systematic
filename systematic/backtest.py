@@ -86,6 +86,7 @@ def run_backtest(
        In code that's a one-row `shift`.
     2. **Costs are paid on the row you trade**, at that row's price:
        the units traded, times the price, times `cost_bps` divided by 10,000.
+       The size of the price is used, so a negative price (a spread) still costs money.
     3. **You start flat** (zero units before the first row), so the first row
        pays to open the first position.
     4. **Nothing is closed at the end.** The last position is marked to market
@@ -127,6 +128,11 @@ def run_backtest(
         thin books or tick data, that's optimistic: you move the price. Bump
         `cost_bps` up until a realistic fill model and this one agree.
 
+        Costs are a fraction of the price, so a spread near 0 backtested as
+        one asset costs almost nothing to trade, which is wrong: the real
+        cost is paid on each leg. Backtest the legs (both prices, both
+        positions) whenever `cost_bps` is above 0.
+
     Examples:
         >>> result = run_backtest(prices, positions, cost_bps=5, max_position=100)
         >>> result["equity"].plot()
@@ -161,7 +167,9 @@ def run_backtest(
     # So units traded at row t = new target - what we were holding. Row 0 trades from flat.
     units_traded = target_units - held_units
     # Turnover = dollar value traded. You pay cost on this, whether you bought or sold.
-    turnover_per_asset = units_traded.abs() * price_table
+    # .abs() on the price too: a spread traded as one "asset" can be negative, and
+    # without it a negative price would make the cost negative (you'd be PAID to trade).
+    turnover_per_asset = units_traded.abs() * price_table.abs()
     cost_per_asset = turnover_per_asset * cost_bps / 10_000
 
     # Add the assets up to get the totals for the whole strategy.

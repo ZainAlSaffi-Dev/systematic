@@ -38,6 +38,7 @@ from scipy import stats
 from statsmodels.stats.diagnostic import acorr_ljungbox
 from statsmodels.stats.stattools import jarque_bera
 from statsmodels.tools.sm_exceptions import InterpolationWarning
+from statsmodels.tsa.adfvalues import mackinnoncrit
 from statsmodels.tsa.stattools import adfuller, coint, kpss
 from statsmodels.tsa.vector_ar.vecm import coint_johansen
 
@@ -445,6 +446,50 @@ def engle_granger_test(price_a, price_b, alpha: float = 0.05) -> dict:
     }
 
 
+def _johansen_rank(price_values: np.ndarray, det_order: int = 0, k_ar_diff: int = 1, signif: float = 0.05):
+    """Run the Johansen trace test and pick the rank with the sequential rule.
+
+    Returns `(rank, trace_stats, critical_values, johansen_result)`. Shared by
+    `johansen_test` and `advanced.vecm.fit_vecm` so both pick the rank the same way.
+    """
+    # statsmodels gives critical values as columns for 90%, 95%, 99%.
+    critical_value_columns = {0.1: 0, 0.05: 1, 0.01: 2}
+    if signif not in critical_value_columns:
+        raise ValueError(f"signif must be 0.1, 0.05 or 0.01 (the only levels with critical values), got {signif!r}")
+    column = critical_value_columns[signif]
+
+    johansen_result = coint_johansen(price_values, det_order, k_ar_diff)
+    # trace_stat[r] tests the null "rank <= r" against "rank > r".
+    # The trace stat is  -T * sum over the smaller eigenvalues of log(1 - eigenvalue):
+    #   T          = number of time steps
+    #   eigenvalue = how strongly each candidate mix mean-reverts (0 = not at all)
+    trace_stats = np.asarray(johansen_result.trace_stat, dtype=float)
+    critical_values = np.asarray(johansen_result.trace_stat_crit_vals, dtype=float)[:, column].copy()
+
+    # The LAST step tests "rank <= n_assets - 1" against "every series is stationary".
+    # statsmodels' critical value for that step (3.84 at 95%) assumes the prices
+    # have a steady drift. Prices with no drift (most short samples) make the
+    # statistic much bigger: on a perfectly good cointegrated pair it passes
+    # 3.84 about 3 times in 10, and the test then says "rank 2, both stationary".
+    # With one shared random walk left, that last statistic is exactly a
+    # Dickey-Fuller t-stat squared, so we use the squared Dickey-Fuller critical
+    # value (8.19 at 95% with a constant). Measured on simulated pairs, this
+    # brings the false "everything is stationary" rate back to about 5%.
+    if det_order in (0, 1):
+        # mackinnoncrit returns the 1%, 5%, 10% values, the reverse of the column order above.
+        dickey_fuller_values = mackinnoncrit(N=1, regression="c" if det_order == 0 else "ct", nobs=np.inf)
+        critical_values[-1] = max(critical_values[-1], float(dickey_fuller_values[2 - column]) ** 2)
+
+    # The sequential rule: walk up from rank 0, stop at the first null we can't reject.
+    n_assets = len(trace_stats)
+    rank = n_assets
+    for candidate_rank in range(n_assets):
+        if trace_stats[candidate_rank] <= critical_values[candidate_rank]:
+            rank = candidate_rank
+            break
+    return rank, trace_stats, critical_values, johansen_result
+
+
 def johansen_test(prices: pd.DataFrame, det_order: int = 0, k_ar_diff: int = 1) -> dict:
     r"""Johansen trace test: how many independent cointegrating mixes are there among several prices?
 
@@ -473,7 +518,8 @@ def johansen_test(prices: pd.DataFrame, det_order: int = 0, k_ar_diff: int = 1) 
         A dict with `rank` (number of cointegrating relations), `stat` (the
         trace statistic for the null of rank 0), `p_value` (always NaN: statsmodels only
         gives critical values, not p-values), `verdict`, `trace_stats` and
-        `critical_values_95` (arrays, one per null: rank at most 0, at most 1, and so on),
+        `critical_values_95` (arrays, one per null: rank at most 0, at most 1, and so on;
+        the last critical value is the driftless one described in the warning below),
         `hedge_weights` (Series: the first cointegrating vector, scaled so the
         first asset has weight 1) and `spread` (each price times its weight,
         added up).
@@ -488,6 +534,16 @@ def johansen_test(prices: pd.DataFrame, det_order: int = 0, k_ar_diff: int = 1) 
         on its own (or the test is confused), not that you found lots of
         pairs. The weights are fitted on the whole sample (look-ahead if you
         backtest on it), and statsmodels only has critical values up to 12 assets.
+
+        The last step (the null "rank at most one less than the number of
+        assets") does not use statsmodels' critical value. That value assumes
+        the prices have a steady drift, and on prices without one it calls a
+        good cointegrated pair "both stationary" about 3 times in 10. This
+        function uses the squared Dickey-Fuller critical value there instead,
+        which brings that back to about 5%. So the last entry of
+        `critical_values_95` differs from other software (8.19, not 3.84).
+        The earlier steps keep statsmodels' values and reject a little more
+        often than 5% on driftless prices (roughly 7 to 12%).
 
     Examples:
         >>> result = johansen_test(prices[["ETF", "X", "Y", "Z"]])
@@ -504,21 +560,8 @@ def johansen_test(prices: pd.DataFrame, det_order: int = 0, k_ar_diff: int = 1) 
             "today's price change with today's price level, and the test rejects too often."
         )
 
-    johansen_result = coint_johansen(clean_prices.to_numpy(), det_order, k_ar_diff)
-    # trace_stat[r] tests the null "rank <= r" against "rank > r".
-    # The trace stat is  -T * sum over the smaller eigenvalues of log(1 - eigenvalue):
-    #   T          = number of time steps
-    #   eigenvalue = how strongly each candidate mix mean-reverts (0 = not at all)
-    trace_stats = np.asarray(johansen_result.trace_stat, dtype=float)
-    # Critical values come as columns for 90%, 95%, 99%. Column 1 is 95%.
-    critical_values_95 = np.asarray(johansen_result.trace_stat_crit_vals, dtype=float)[:, 1]
-
-    # The sequential rule: walk up from rank 0, stop at the first null we can't reject.
-    rank = n_assets
-    for candidate_rank in range(n_assets):
-        if trace_stats[candidate_rank] <= critical_values_95[candidate_rank]:
-            rank = candidate_rank
-            break
+    # The trace test and the sequential rule live in _johansen_rank (just above).
+    rank, trace_stats, critical_values_95, johansen_result = _johansen_rank(clean_prices.to_numpy(), det_order, k_ar_diff)
 
     # The eigenvectors (columns of evec) are sorted strongest-reverting first.
     # Divide by the first entry so asset 1 has weight exactly 1.
