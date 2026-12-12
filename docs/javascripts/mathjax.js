@@ -3,9 +3,11 @@
 //   elements with class "arithmatex".
 // - Notebook pages: mkdocs-jupyter leaves the notebook's $...$ and $$...$$ as
 //   they are, inside the markdown cells (class "jp-RenderedMarkdown").
+// - Sidebars (class "md-sidebar"): the table of contents repeats section
+//   headings, and some headings contain maths.
 // We hand MathJax exactly those containers, so a plain "$10" anywhere else on
 // the site (glossary, docstrings) stays as text.
-const MATH_CONTAINERS = ".arithmatex, .jp-RenderedMarkdown";
+const MATH_CONTAINERS = ".arithmatex, .jp-RenderedMarkdown, .md-sidebar";
 
 window.MathJax = {
   tex: {
