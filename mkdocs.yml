@@ -73,6 +73,7 @@ nav:
       - 02a Hypothesis tests and stationarity: notebooks/02a_hypothesis_tests_and_stationarity.ipynb
       - 02b Cointegration: notebooks/02b_cointegration.ipynb
       - 02c Diagnostics and multiple testing: notebooks/02c_diagnostics_and_multiple_testing.ipynb
+      - 02d ACF, PACF and ARIMA: notebooks/02d_acf_pacf_arima.ipynb
       - 03 Pairs trading with Bollinger bands: notebooks/03_pairs_bollinger.ipynb
       - 04 Ornstein-Uhlenbeck: notebooks/04_ornstein_uhlenbeck.ipynb
       - 05 Basket and ETF arbitrage: notebooks/05_basket_etf_arb.ipynb

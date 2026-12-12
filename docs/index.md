@@ -21,6 +21,7 @@ Use the search bar (top right) to jump to any function or concept.
 | Hypothesis tests, stationarity (ADF, KPSS) | Lecture 02a |
 | Cointegration (Engle-Granger, Johansen) | Lecture 02b |
 | Hurst, variance ratio, Ljung-Box, multiple testing | Lecture 02c |
+| ACF, PACF and ARIMA models | Lecture 02d |
 | Pairs trading with Bollinger bands, the Ornstein-Uhlenbeck model | Lectures 03-04 |
 | Basket / ETF arbitrage, creation and redemption | Lecture 05 |
 | Backtesting, train/test, walk-forward, bootstrap | Lectures 06-07 |

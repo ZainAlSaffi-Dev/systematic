@@ -17,6 +17,19 @@ Every test lives in `systematic.stats_tests` and returns a dict with at least `s
 | `find_cointegrated_pairs` | Which pairs in my universe are cointegrated? | No cointegration, per pair | Use `passes_fdr`, not raw `p_value`. Check `half_life` too | The pairs screen | $O(n^2)$ pairs: about 60 assets is the ceiling; whole-sample fit, so run it on a training window |
 | `run_test_battery` | What does every asset look like? | (one row of the tests above per column) | Correct each p-value column with BH before believing a row | First look at a new dataset (pass log prices) | 51 assets $\times$ 4 p-values $\approx$ 10 passes at 0.05 by luck alone |
 
+## Reading an ACF and a PACF
+
+Draw both charts on a stationary series (returns, changes, or a spread that passed its tests). The band is $\pm 1.96/\sqrt{n}$, and 1 bar in 20 falls outside it on a series with no memory. Lecture 02d builds every row.
+
+| The series is | ACF | PACF | Model |
+|---|---|---|---|
+| White noise | Every bar inside the band | Every bar inside the band | Nothing to fit |
+| AR($p$) | Tails off gradually | Cuts off after lag $p$ | `ARIMA(series, order=(p, 0, 0))`. With $p = 1$ this is the OU model |
+| MA($q$) | Cuts off after lag $q$ | Tails off gradually | `order=(0, 0, q)`. One negative bar at lag 1 in tick changes is bid-ask bounce |
+| ARMA($p$, $q$) | Tails off | Tails off | Fit small orders, keep the lowest BIC, check the residuals with `ljung_box_test` |
+| Not stationary (a price) | Near 1 at every lag | One bar near 1 at lag 1 | Difference first: `order=(p, 1, q)` |
+| Differenced once too often | About $-0.5$ at lag 1 | Tails off | Go back to the level |
+
 ## Is my spread tradeable?
 
 1. `stationarity_check(spread)` says **stationary** (for an estimated spread: `engle_granger_test` / `johansen_test` first).

@@ -2,9 +2,15 @@
 
 Every term the library uses. Use the search bar to jump straight to one.
 
+**ACF (autocorrelation function)**: the autocorrelation of a series at lag 1, lag 2, lag 3 and so on, usually drawn as bars with a band that marks what a series with no memory would give. Lecture 02d.
+
 **Arbitrage**: making money from a price difference that *should* not exist. Pure arbitrage is risk-free. Statistical arbitrage isn't: you're betting that a gap closes *on average*.
 
+**ARIMA**: a family of models that writes the next value of one series from its own past. AR is weights on past values, I means the series is differenced first, MA is weights on past shocks. ARIMA(1, 0, 0) is the AR(1), which is the OU model of a spread. Lecture 02d.
+
 **Ask (offer)**: the lowest price someone is currently willing to sell at. If you buy right now, you pay the ask.
+
+**Autocorrelation**: the correlation of a series with a copy of itself moved back by a number of rows, called the lag. In returns, a positive value at lag 1 means moves tend to continue and a negative value means they tend to reverse. Lecture 02d.
 
 **Backtest**: running a strategy on past data to see what it *would* have made. Useful, but it lies easily: see *look-ahead bias* and *overfitting*.
 
@@ -73,6 +79,8 @@ Every term the library uses. Use the search bar to jump straight to one.
 **Overfitting**: tuning a strategy so closely to past data that it fits the noise, not a real pattern. It looks great in-sample and fails out-of-sample.
 
 **p-value**: if there were really *no* effect, how likely you'd see a result this extreme by chance. A small p-value (say under 0.05) means "this would be surprising if it were just noise". It is not the probability that your strategy works.
+
+**PACF (partial autocorrelation function)**: the autocorrelation at each lag after the shorter lags have been taken out. It counts how many past values a model of the series needs. Lecture 02d.
 
 **PCA (principal component analysis)**: finds the few directions that explain most of how a group of assets move together (the "factors", like the whole market moving). What's left over is each asset's own move.
 
