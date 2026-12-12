@@ -174,6 +174,21 @@ def _level_numbers(book: pd.DataFrame, side: str) -> list[int]:
     return sorted(int(column[len(prefix):]) for column in book.columns if column.startswith(prefix))
 
 
+def _side_vwap_and_volume(book: pd.DataFrame, side: str, levels: int | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """One side's VWAP and total volume per timestamp, over its top `levels` levels (all of them if None)."""
+    level_numbers = _level_numbers(book, side)[:levels]
+    # Grab every level's prices and volumes as 2D arrays: one row per timestamp, one column per level.
+    prices = book[[f"{side}_price_{level}" for level in level_numbers]].to_numpy()
+    volumes = book[[f"{side}_volume_{level}" for level in level_numbers]].to_numpy()
+    # Empty levels are NaN. Treat their volume as 0 so they don't count.
+    volumes = np.where(np.isnan(prices), 0.0, np.nan_to_num(volumes))
+    prices = np.nan_to_num(prices)
+    total_volume = volumes.sum(axis=1)
+    # Sum of price * volume, divided by total volume. Divide by NaN instead of 0 to avoid warnings.
+    vwap = (prices * volumes).sum(axis=1) / np.where(total_volume > 0, total_volume, np.nan)
+    return vwap, total_volume
+
+
 def vwap_mid(book: pd.DataFrame) -> pd.Series:
     r"""Volume-weighted average price over all visible levels, averaged across bid and ask.
 
@@ -200,20 +215,146 @@ def vwap_mid(book: pd.DataFrame) -> pd.Series:
     Examples:
         >>> v = vwap_mid(book)
     """
-    side_vwaps = []
+    bid_vwap, _ = _side_vwap_and_volume(book, "bid")
+    ask_vwap, _ = _side_vwap_and_volume(book, "ask")
+    return pd.Series((bid_vwap + ask_vwap) / 2, index=book.index, name="vwap_mid")
+
+
+def weighted_vwap_mid(book: pd.DataFrame, levels: int | None = None) -> pd.Series:
+    r"""The microprice idea on several levels: each side's VWAP, weighted by the *other* side's total volume.
+
+    Why you'd use it: `microprice` leans towards the thin side but only looks at
+    level 1. `vwap_mid` looks at every level but always weights the two sides
+    half and half. This does both: it uses every level, and it leans towards
+    the side with less total volume. It is also called a multi-level
+    microprice or a depth-weighted mid.
+
+    $$
+    \text{weighted VWAP mid} = \frac{\text{VWAP}_{bid}\, V_a + \text{VWAP}_{ask}\, V_b}{V_b + V_a}
+    $$
+
+    where $V_b$ and $V_a$ are the total bid and ask volumes over the levels used.
+
+    Args:
+        book: order book DataFrame with any number of levels.
+        levels: how many levels to use on each side. None = all of them.
+            With `levels=1` this is exactly `microprice`.
+
+    Returns:
+        A Series of prices. NaN where a side has no volume at all.
+
+    Note: Changing this for your data:
+        If deep levels in your market are unreliable, pass `levels=2` or
+        `levels=3` so only the levels near the top count.
+
+    Warning: When it breaks:
+        Same weakness as `vwap_mid`: volume deep in the book may be cancelled
+        before anyone trades with it, and here it moves both the side VWAP and
+        the weights.
+
+    Examples:
+        >>> fair = weighted_vwap_mid(book, levels=2)
+    """
+    if levels is not None and levels < 1:
+        raise ValueError(f"levels must be at least 1 (or None for every level), got {levels}")
+    bid_vwap, bid_volume = _side_vwap_and_volume(book, "bid", levels)
+    ask_vwap, ask_volume = _side_vwap_and_volume(book, "ask", levels)
+    # Each side's VWAP is weighted by the volume on the OTHER side, like the microprice.
+    # If either side is empty its VWAP is NaN, so the answer is NaN too.
+    weighted = (bid_vwap * ask_volume + ask_vwap * bid_volume) / (bid_volume + ask_volume)
+    return pd.Series(weighted, index=book.index, name="weighted_vwap_mid")
+
+
+def max_volume_mid(book: pd.DataFrame) -> pd.Series:
+    r"""Halfway between the bid level with the most volume and the ask level with the most volume.
+
+    Why you'd use it: small orders often sit one tick in front of the big ones,
+    so the best bid and ask (and the mid) change every time a 2-unit order
+    appears or disappears. The biggest resting orders usually belong to market
+    makers and move less. Their midpoint is a steadier "fair price". People
+    also call it the wall mid or the popular mid.
+
+    $$
+    \text{max-volume mid} = \frac{b^{*} + a^{*}}{2}
+    $$
+
+    where $b^{*}$ is the bid price whose level has the largest bid volume and
+    $a^{*}$ is the ask price whose level has the largest ask volume.
+
+    Args:
+        book: order book DataFrame with any number of levels.
+
+    Returns:
+        A Series of prices. NaN where a side is empty.
+
+    Note: Changing this for your data:
+        If two levels tie for the largest volume, the one closer to the top of
+        the book is used.
+
+    Warning: When it breaks:
+        With only one visible level per side it is just the mid. And if the
+        biggest order is far from the top (a stale order deep in the book),
+        this price can sit far from where anything trades.
+
+    Examples:
+        >>> fair = max_volume_mid(book)
+    """
+    side_prices = []
     for side in ("bid", "ask"):
-        levels = _level_numbers(book, side)
-        # Grab every level's prices and volumes as 2D arrays: one row per timestamp, one column per level.
-        prices = book[[f"{side}_price_{level}" for level in levels]].to_numpy()
-        volumes = book[[f"{side}_volume_{level}" for level in levels]].to_numpy()
-        # Empty levels are NaN. Treat their volume as 0 so they don't count.
-        volumes = np.where(np.isnan(prices), 0.0, np.nan_to_num(volumes))
-        prices = np.nan_to_num(prices)
-        total_volume = volumes.sum(axis=1)
-        # Sum of price * volume, divided by total volume. Divide by NaN instead of 0 to avoid warnings.
-        vwap = (prices * volumes).sum(axis=1) / np.where(total_volume > 0, total_volume, np.nan)
-        side_vwaps.append(vwap)
-    return pd.Series((side_vwaps[0] + side_vwaps[1]) / 2, index=book.index, name="vwap_mid")
+        level_numbers = _level_numbers(book, side)
+        prices = book[[f"{side}_price_{level}" for level in level_numbers]].to_numpy()
+        volumes = book[[f"{side}_volume_{level}" for level in level_numbers]].to_numpy()
+        # An empty level must never win, so give it a volume of -1.
+        volumes = np.where(np.isnan(prices) | np.isnan(volumes), -1.0, volumes)
+        # For every row, the column number of the largest volume (the first one if there is a tie).
+        biggest_level = volumes.argmax(axis=1)
+        # Pick that column's price in every row.
+        side_prices.append(prices[np.arange(len(book)), biggest_level])
+    return pd.Series((side_prices[0] + side_prices[1]) / 2, index=book.index, name="max_volume_mid")
+
+
+def trade_vwap(trade_prices: pd.Series, trade_volumes: pd.Series, window: int) -> pd.Series:
+    r"""The classic VWAP: the average price actually paid over the last `window` trades.
+
+    Why you'd use it: every other function here uses orders that are still
+    *waiting*. This one uses trades that *happened*. It answers "what did
+    people really pay recently?", and it is the usual benchmark for judging
+    whether you bought or sold at a good price.
+
+    $$
+    \text{VWAP}_t = \frac{\sum_{k=0}^{w-1} p_{t-k}\, q_{t-k}}{\sum_{k=0}^{w-1} q_{t-k}}
+    $$
+
+    where $p$ is the trade price, $q$ the traded quantity and $w$ = `window`.
+
+    Args:
+        trade_prices: a Series of trade prices, one row per trade (or per time bar).
+        trade_volumes: a Series of traded quantities, same index as `trade_prices`.
+        window: how many past rows to include, counting the current one.
+
+    Returns:
+        A Series of VWAPs, same index. NaN for the first `window - 1` rows and
+        wherever the window's total volume is 0.
+
+    Note: Changing this for your data:
+        No trades, only a book? Pass a mid price and the level-1 volume to get
+        a volume-weighted moving average of the mid instead.
+
+    Warning: When it breaks:
+        Big trades dominate it, so one large trade at an unusual price moves it a
+        lot. It also lags: it is an average of the past `window` trades.
+
+    Examples:
+        >>> recent_vwap = trade_vwap(trades["price"], trades["quantity"], window=20)
+    """
+    if window < 1:
+        raise ValueError(f"window must be at least 1, got {window}")
+    if not trade_prices.index.equals(trade_volumes.index):
+        raise ValueError("trade_prices and trade_volumes must have the same index: one price and one volume per row")
+    traded_value = (trade_prices * trade_volumes).rolling(window).sum()
+    traded_volume = trade_volumes.rolling(window).sum()
+    # A window with no volume has no average price: give NaN, not a division by zero.
+    return (traded_value / traded_volume.where(traded_volume > 0)).rename("trade_vwap")
 
 
 def book_imbalance(book: pd.DataFrame, levels: int = 1) -> pd.Series:

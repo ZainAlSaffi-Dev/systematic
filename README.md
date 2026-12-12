@@ -53,7 +53,7 @@ uv venv && uv pip install -e ".[dev]"
 ```
 systematic/
   data.py          load data + make fake data with a known answer
-  orderbook.py     order book -> mid, microprice, VWAP, spread, imbalance
+  orderbook.py     order book -> mid, microprice, VWAP mid, weighted VWAP mid, max-volume mid, trade VWAP, spread, imbalance
   signals.py       z-score, EMA, Bollinger bands, hedge ratio, spread
   stats_tests.py   ADF, KPSS, cointegration, half-life, Hurst, ...
   ou.py            Ornstein-Uhlenbeck fit and bands

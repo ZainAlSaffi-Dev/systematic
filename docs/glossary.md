@@ -54,6 +54,8 @@ Every term the library uses. Use the search bar to jump straight to one.
 
 **Market making**: constantly offering to both buy (bid) and sell (ask), earning the gap between them, while trying not to build up a big position.
 
+**Max-volume mid**: halfway between the bid level holding the most volume and the ask level holding the most volume. It ignores small orders sitting at the top of the book. Also called the wall mid.
+
 **Mean reversion**: the tendency of something to come back to its average after moving away.
 
 **Microprice**: a mid price that leans towards the side of the order book with less volume, because that side is about to get used up.
@@ -98,6 +100,12 @@ Every term the library uses. Use the search bar to jump straight to one.
 
 **Unit root**: the technical way of saying "behaves like a random walk". The ADF test's null hypothesis is that the series has a unit root.
 
+**VWAP (volume-weighted average price)**: an average price in which each price counts in proportion to its volume: $\sum p\,q / \sum q$. Over past trades it is the average price actually paid; over the levels of an order book it is the average price per unit of the waiting orders.
+
+**VWAP mid**: halfway between the bid side's VWAP and the ask side's VWAP, each taken over every visible level.
+
 **Walk-forward**: repeatedly tuning on a past window and testing on the next window, then sliding forward. It's the most honest way to test a strategy that gets re-tuned over time.
+
+**Weighted VWAP mid**: the microprice idea applied to the whole book: each side's VWAP is weighted by the other side's total volume, so the price leans towards the side with less volume. Also called a multi-level microprice.
 
 **z-score**: how many standard deviations something is from its average. $z = 2$ means unusually high, whatever the units.
