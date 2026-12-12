@@ -1,0 +1,3 @@
+# `systematic.signals`
+
+::: systematic.signals

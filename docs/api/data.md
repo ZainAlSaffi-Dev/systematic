@@ -1,0 +1,3 @@
+# `systematic.data`
+
+::: systematic.data
