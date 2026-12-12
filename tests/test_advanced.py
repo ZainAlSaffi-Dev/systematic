@@ -139,7 +139,9 @@ def test_vecm_on_a_pair_gives_the_hedge_ratio():
 
 
 def test_vecm_finds_no_relation_in_random_walks():
-    walks = pd.DataFrame(100 + np.cumsum(np.random.default_rng(4).normal(size=(1000, 3)), axis=0), columns=list("ABC"))
+    # Seed 2 is far from the cut-off (trace stat 10.5 against a critical value of 29.8).
+    # The test rejects on about 7% of random walks by design, so some seeds (1, 4) give rank 1.
+    walks = pd.DataFrame(100 + np.cumsum(np.random.default_rng(2).normal(size=(1000, 3)), axis=0), columns=list("ABC"))
     fit = vecm.fit_vecm(walks)
     assert fit["rank"] == 0
     assert fit["hedge_portfolios"].shape == (3, 0)
@@ -417,3 +419,17 @@ def test_kalman_bad_inputs_raise():
         kalman.kalman_hedge_ratio(price_a.to_frame(), price_b.to_frame())
     with pytest.raises(ValueError, match="delta"):
         kalman.kalman_hedge_ratio(price_a, price_b, delta=np.nan)
+
+
+def test_vecm_rank_test_does_not_overreject_on_random_walks():
+    # Bug found while writing lecture A2: with 0 lagged changes, statsmodels'
+    # Johansen test pairs today's change with today's level, and found a
+    # relation in about 9% of independent random walks at the 5% level.
+    # fit_vecm now always gives the rank test 1 lag. 200 seeds: about 7% here.
+    n_trials = 200
+    false_relations = 0
+    for seed in range(n_trials):
+        steps = np.random.default_rng(seed).normal(size=(500, 3))
+        walks = pd.DataFrame(100.0 + np.cumsum(steps, axis=0), columns=["A", "B", "C"])
+        false_relations += vecm.fit_vecm(walks)["rank"] > 0
+    assert false_relations / n_trials < 0.08

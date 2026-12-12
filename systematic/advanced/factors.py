@@ -1,4 +1,4 @@
-"""PCA factors: how many common drivers a panel of stocks has, and what's left once you take them out.
+r"""PCA factors: how many common drivers a panel of stocks has, and what's left once you take them out.
 
 What problem this solves: with 50 stocks, most of each stock's daily move is
 "the market went up" or "the sector went up". Those common moves are
@@ -12,27 +12,31 @@ Why the basic version isn't enough: pairs trading needs you to find good pairs
 one at a time, and most stocks don't have a clean partner. PCA gives every
 stock a "partner": the factor portfolio that explains it best.
 
-Prerequisites: notebook 03 (pairs: spread, z-score) and the PCA part of
-notebook 08 (ML). You can skip this file if you only trade a handful of
+Prerequisites: lecture 03 (pairs: spread, z-score) and the PCA part of
+lecture 08b (ML). You can skip this file if you only trade a handful of
 assets: with fewer than about 10 there are too few stocks for PCA to tell
 factors apart from noise.
 
 The one number to understand here is the **aspect ratio**:
 
-    aspect_ratio = n_assets / n_days        (N / T)
+$$
+\text{aspect ratio} = \frac{N}{T}
+$$
 
-Throughout `systematic.advanced` it ALWAYS means assets divided by days. Some
-papers (and the original competition code) flip it to T / N. We don't.
+with $N$ = `n_assets` and $T$ = `n_days`. Throughout `systematic.advanced` it
+ALWAYS means assets divided by days. Some papers (and the original competition
+code) flip it to $T / N$. We don't.
 
-Eigenvectors and eigenvalues in plain words: an **eigenvector** v of the
-N x N correlation matrix C is a list of N weights (one per stock) with the
-special property C @ v = eigenvalue * v, i.e. multiplying by C only stretches
-it, it doesn't turn it. Hold those weights as a portfolio and the matching
+Eigenvectors and eigenvalues: an **eigenvector** $v$ of the
+$N \times N$ correlation matrix $C$ is a list of $N$ weights (one per stock) with
+the special property $C v = \lambda v$ (in code `C @ v`), where the number
+$\lambda$ is the matching eigenvalue, i.e. multiplying by $C$ only stretches it,
+it doesn't turn it. Hold those weights as a portfolio and the matching
 **eigenvalue** is that portfolio's variance (in standardised units): how much
 of the total variance that one direction explains. The eigenvalues of a
-correlation matrix always add up to N. `np.linalg.eigh` finds them all.
+correlation matrix always add up to $N$. `np.linalg.eigh` finds them all.
 
-Random-matrix theory in plain words: with few days and many assets, even pure
+Random-matrix theory: with few days and many assets, even pure
 noise produces some big eigenvalues (if 50 stocks were truly unrelated and
 you had infinite data, every eigenvalue would be exactly 1). The
 **Marchenko-Pastur (MP) edge** tells you how big an eigenvalue pure noise can
@@ -82,7 +86,7 @@ def _check_n_factors(n_factors, n_assets: int) -> None:
 
 
 def marchenko_pastur_edge(n_assets: int, n_days: int, noise_variance: float = 1.0) -> float:
-    """The biggest eigenvalue pure noise can produce: anything above it is probably a real factor.
+    r"""The biggest eigenvalue pure noise can produce: anything above it is probably a real factor.
 
     Why you'd use it: if you compute the correlation matrix of 50 completely
     unrelated stocks from 100 days, you'd hope every eigenvalue is 1. It isn't:
@@ -92,13 +96,16 @@ def marchenko_pastur_edge(n_assets: int, n_days: int, noise_variance: float = 1.
 
     The formula (Marchenko-Pastur upper edge):
 
-        edge = noise_variance * (1 + sqrt(n_assets / n_days)) ** 2
+    $$
+    \lambda_{+} = \sigma^2 \left(1 + \sqrt{N / T}\right)^2
+    $$
 
-    For a correlation matrix of pure noise, `noise_variance` is 1.
+    with $\sigma^2$ = `noise_variance`, $N$ = `n_assets` and $T$ = `n_days`.
+    For a correlation matrix of pure noise, $\sigma^2 = 1$.
 
     Args:
-        n_assets: number of assets N (columns of your returns table).
-        n_days: number of days T (rows of your returns table).
+        n_assets: number of assets $N$ (columns of your returns table).
+        n_days: number of days $T$ (rows of your returns table).
         noise_variance: variance of the noise part of each (standardised)
             asset. Leave it at 1.0 for a correlation matrix.
 
@@ -173,29 +180,31 @@ def count_factors(returns: pd.DataFrame) -> int:
 
 
 def pca_residuals(returns: pd.DataFrame, n_factors: int) -> pd.DataFrame:
-    """Each asset's return minus the part explained by the top `n_factors` PCA factors.
+    r"""Each asset's return minus the part explained by the top `n_factors` PCA factors.
 
     Why you'd use it: the leftover (idiosyncratic) return is the stock-specific
     move. Market and sector moves are gone, so if a stock jumped today and its
     residual is big, it moved for its own reasons, and those moves are what
     tend to reverse.
 
-    The maths, one line per step (T = number of days, N = number of assets,
-    k = n_factors; the names match the variables in the code):
+    The maths, one step per line ($T$ = number of days, $N$ = number of
+    assets, $k$ = `n_factors`; the names in backticks are the variables in the code).
+    $R$ is the returns table, and $\bar{r}$ and $s$ are each column's mean and std:
 
-        standardised          = (returns - mean) / std               each asset now has mean 0, std 1 (T x N)
-        correlation           = correlation matrix of the returns    (N x N)
-        loadings              = top k eigenvectors of correlation    (N x k)
-        factor_returns        = standardised @ loadings              (T x k) one return per factor per day
-        residual_standardised = standardised - factor_returns @ loadings.T     what the factors don't explain
-        residuals             = residual_standardised * std          back to return units
+    - `standardised` $Z = (R - \bar{r}) / s$, size $T \times N$: each asset now
+      has mean 0, std 1.
+    - `correlation` $C$, size $N \times N$: the correlation matrix of the returns.
+    - `loadings` $L$, size $N \times k$: the top $k$ eigenvectors of $C$.
+    - `factor_returns` $F = Z L$, size $T \times k$: one return per factor per day.
+    - `residual_standardised` $E = Z - F L^\top$: what the factors don't explain.
+    - `residuals` $= E \cdot s$: back to return units.
 
     Each column of `loadings` is an **eigenportfolio**: a set of weights on
-    the N assets whose return is one factor.
+    the $N$ assets whose return is one factor.
 
     Args:
         returns: DataFrame of returns, one column per asset, no NaNs.
-        n_factors: how many factors to take out (k). 0 just demeans each
+        n_factors: how many factors to take out ($k$). 0 just demeans each
             column. Use `count_factors` to pick it.
 
     Returns:
@@ -243,7 +252,7 @@ def pca_residuals(returns: pd.DataFrame, n_factors: int) -> pd.DataFrame:
 
 
 def eigenportfolio_signal(prices: pd.DataFrame, n_factors: int, window: int = 60) -> pd.DataFrame:
-    """A z-score per asset per day: how stretched each stock is against its factors (Avellaneda-Lee style).
+    r"""A z-score per asset per day: how stretched each stock is against its factors (Avellaneda-Lee style).
 
     Why you'd use it: this is the classic PCA stat-arb signal. Every day, take
     the last `window` days, strip out the factors, and add up each stock's
@@ -252,15 +261,22 @@ def eigenportfolio_signal(prices: pd.DataFrame, n_factors: int, window: int = 60
     stock has outrun its factors and we bet it comes back. So trade
     `positions = -signal` (short the stretched-up ones, buy the stretched-down ones).
 
-    For each day t (using only rows up to t):
+    For each day $t$ (using only rows up to $t$):
 
-        residuals           = pca_residuals(log returns of the last `window` days, n_factors)
-        cumulative_residual = residuals.cumsum()       running total, per asset
-        signal_t            = (cumulative_residual on day t - mean(cumulative_residual)) / std(cumulative_residual)
+    - residuals $e_{i,u}$ = `pca_residuals` of the log returns of the last
+      `window` days, with `n_factors` factors taken out ($i$ = asset, $u$ = day).
+    - cumulative residual $X_{i,u} = \sum_{v \le u} e_{i,v}$, a running total
+      per asset (`residuals.cumsum()`).
+    - the signal:
 
-    The mean and std are over the `window` days, separately for each asset.
+    $$
+    s_{i,t} = \frac{X_{i,t} - \bar{X}_i}{\sigma_{X_i}}
+    $$
+
+    where $\bar{X}_i$ and $\sigma_{X_i}$ are the mean and std of $X_i$ over
+    the `window` days, separately for each asset.
     Because the residuals are demeaned inside the window, they add up to 0, so
-    the cumulative residual on day t is 0 by construction. The signal is then just "how far below today's
+    the cumulative residual on day $t$ is 0 by construction. The signal is then just "how far below today's
     level the cumulative residual sat on average": if it spent the window
     below today's level, the stock has just risen against its factors, and
     the signal is positive (sell).

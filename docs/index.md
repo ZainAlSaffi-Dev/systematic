@@ -7,7 +7,7 @@ A reference library for building a **Delta-1 statistical arbitrage** project. It
 ## How to use this site
 
 1. **Read [How this library works](conventions.md) first.** It's short and explains how every function is set up.
-2. **Go through the notebooks in order.** Each one covers one idea: what it is, the code, running it on fake data, running it on real data, and how to read the output.
+2. **Go through the lectures in order.** Each one starts from zero: the problem it solves, the maths built up one symbol at a time, a small example worked by hand, the code, a run on fake data with a known answer, a run on real data, and questions to check you followed it.
 3. **Use the API reference to look things up.** Every function shows its docstring *and its source code*. When you need something for your project, find it here and copy the body into your code.
 
 Use the search bar (top right) to jump to any function or concept.
@@ -16,13 +16,16 @@ Use the search bar (top right) to jump to any function or concept.
 
 | Topic | Where |
 |---|---|
-| Python basics, order books, mid prices | Notebooks 00-01 |
-| Statistical tests (ADF, KPSS, cointegration, half-life, Hurst, ...) | Notebook 02 |
-| Pairs trading with Bollinger bands, the Ornstein-Uhlenbeck model | Notebooks 03-04 |
-| Basket / ETF arbitrage, creation and redemption | Notebook 05 |
-| Backtesting, train/test, walk-forward, bootstrap | Notebooks 06-07 |
-| ML models: which one for which problem | Notebook 08 |
-| Advanced: PCA factors, VECM, overfitting stats, shrinkage, Kalman filter | Notebooks A1-A5 |
+| Python, numpy and pandas from zero | Lectures 00 and 00b |
+| Order books, mid prices, the basket premium | Lecture 01 |
+| Hypothesis tests, stationarity (ADF, KPSS) | Lecture 02a |
+| Cointegration (Engle-Granger, Johansen) | Lecture 02b |
+| Hurst, variance ratio, Ljung-Box, multiple testing | Lecture 02c |
+| Pairs trading with Bollinger bands, the Ornstein-Uhlenbeck model | Lectures 03-04 |
+| Basket / ETF arbitrage, creation and redemption | Lecture 05 |
+| Backtesting, train/test, walk-forward, bootstrap | Lectures 06-07 |
+| ML models: which one for which problem | Lectures 08a-08b |
+| Advanced: PCA factors, VECM, overfitting stats, shrinkage, Kalman filter | Lectures A1-A5 |
 
 ## Install
 

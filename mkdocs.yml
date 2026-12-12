@@ -54,23 +54,28 @@ markdown_extensions:
   - tables
 
 extra_javascript:
+  - javascripts/mathjax.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 nav:
   - Home: index.md
   - How this library works: conventions.md
   - Glossary: glossary.md
-  - Notebooks:
+  - Lectures:
       - 00 Python crash course: notebooks/00_python_crash_course.ipynb
+      - 00b pandas crash course: notebooks/00b_pandas_crash_course.ipynb
       - 01 Data and order books: notebooks/01_data_and_orderbooks.ipynb
-      - 02 Statistical tests: notebooks/02_statistical_tests.ipynb
+      - 02a Hypothesis tests and stationarity: notebooks/02a_hypothesis_tests_and_stationarity.ipynb
+      - 02b Cointegration: notebooks/02b_cointegration.ipynb
+      - 02c Diagnostics and multiple testing: notebooks/02c_diagnostics_and_multiple_testing.ipynb
       - 03 Pairs trading with Bollinger bands: notebooks/03_pairs_bollinger.ipynb
       - 04 Ornstein-Uhlenbeck: notebooks/04_ornstein_uhlenbeck.ipynb
       - 05 Basket and ETF arbitrage: notebooks/05_basket_etf_arb.ipynb
       - 06 Backtesting: notebooks/06_backtesting.ipynb
       - 07 Validation: notebooks/07_validation.ipynb
-      - 08 ML models: notebooks/08_ml_models.ipynb
-  - Advanced:
+      - 08a ML foundations and linear models: notebooks/08a_ml_foundations_and_linear_models.ipynb
+      - 08b Nonlinear models, PCA and trading: notebooks/08b_nonlinear_models_pca_and_trading.ipynb
+  - Advanced lectures:
       - A1 PCA factor stat arb: notebooks/advanced/A1_pca_factor_stat_arb.ipynb
       - A2 VECM error correction: notebooks/advanced/A2_vecm_error_correction.ipynb
       - A3 Overfitting statistics: notebooks/advanced/A3_overfitting_statistics.ipynb

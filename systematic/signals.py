@@ -18,11 +18,18 @@ import pandas as pd
 
 
 def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
-    """How far the price is from its recent average, in standard deviations.
+    r"""How far the price is from its recent average, in standard deviations.
+
+    $$
+    z_t = \frac{p_t - \bar{p}_t}{s_t}
+    $$
+
+    where $p_t$ is the price, and $\bar{p}_t$ and $s_t$ are the mean and
+    standard deviation of the last `window` prices.
 
     Why you'd use it: it puts any series on the same scale, so "2" always means
-    "unusually high" whether the asset trades at $5 or $5000. Most
-    mean-reversion rules are just "sell when z > 2, buy when z < -2".
+    "unusually high" whether the asset trades at 5 dollars or 5000 dollars. Most
+    mean-reversion rules are just "sell when $z > 2$, buy when $z < -2$".
 
     Args:
         prices: a pandas Series of prices, one per timestamp (e.g. the mid price
@@ -41,10 +48,10 @@ def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
 
     Warning: When it breaks:
         On a trending price the z-score stays extreme for a long time, so a
-        "sell when z > 2" rule keeps selling into the trend. Check the series
+        "sell when $z > 2$" rule keeps selling into the trend. Check the series
         is mean-reverting first (see `stats_tests`). And if the price doesn't
         move at all for a whole window (common on tick data), the std is 0
-        and the z-score is NaN there: 0 / 0 has no answer. Treat it as "no signal".
+        and the z-score is NaN there: $0 / 0$ has no answer. Treat it as "no signal".
 
     Examples:
         >>> spread_zscore = zscore(spread, window=50)
@@ -102,10 +109,14 @@ def _check_pair(price_a: pd.Series, price_b: pd.Series) -> None:
 
 
 def simple_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
-    """The percentage change from one row to the next, as a fraction (0.01 = +1%).
+    r"""The percentage change from one row to the next, as a fraction (0.01 = +1%).
+
+    $$
+    r_t = \frac{p_t}{p_{t-1}} - 1
+    $$
 
     Why you'd use it: simple returns add up *across assets*. A portfolio that's
-    half A and half B returns exactly 0.5 * return_A + 0.5 * return_B, so use
+    half A and half B returns exactly $0.5\, r_A + 0.5\, r_B$, so use
     simple returns whenever you combine assets into a portfolio.
 
     Args:
@@ -132,12 +143,16 @@ def simple_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame
 
 
 def log_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
-    """The change in the log of the price from one row to the next.
+    r"""The change in the log of the price from one row to the next.
+
+    $$
+    r_t = \ln\left(\frac{p_t}{p_{t-1}}\right) = \ln p_t - \ln p_{t-1}
+    $$
 
     Why you'd use it: log returns add up *over time*. The log return over a week
     is just the sum of the daily log returns, which makes multi-period maths
     easy. For small moves they're almost the same as simple returns
-    (ln(1 + r) is roughly r when r is small).
+    ($\ln(1 + r) \approx r$ when $r$ is small).
 
     Args:
         prices: a Series or DataFrame of prices. Every price must be positive.
@@ -169,26 +184,30 @@ def log_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
 
 
 def ema(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series | pd.DataFrame:
-    """An exponential moving average (EMA): an average where recent prices count more.
+    r"""An exponential moving average (EMA): an average where recent prices count more.
+
+    $$
+    E_t = \alpha\, p_t + (1 - \alpha)\, E_{t-1}
+    $$
 
     Why you'd use it: it's a smoothed "fair value" that reacts faster than a
-    rolling mean. A rolling mean of 50 rows gives the newest price weight 1/50
+    rolling mean. A rolling mean of 50 rows gives the newest price weight $1/50$
     and forgets it completely after 50 rows. An EMA gives the newest price
-    weight `alpha` (bigger than 1/span), and older prices fade out gradually.
+    weight $\alpha$ (bigger than $1/\text{span}$), and older prices fade out gradually.
 
     Args:
         prices: a Series or DataFrame of prices.
         span: roughly "how many rows the average covers". Bigger = smoother
             and slower. The weight on the newest price is
-            alpha = 2 / (span + 1), so span 20 means alpha is about 0.095.
+            $\alpha = 2 / (\text{span} + 1)$, so span 20 means $\alpha \approx 0.095$.
 
     Returns:
         Same shape and index as `prices`. No NaNs at the start: row 0 is just
         the first price.
 
     Note: Changing this for your data:
-        If someone gives you an alpha instead of a span (e.g. "alpha = 0.15"),
-        convert it with span = 2 / alpha - 1, or call
+        If someone gives you an $\alpha$ instead of a span (e.g. $\alpha = 0.15$),
+        convert it with $\text{span} = 2 / \alpha - 1$, or call
         `prices.ewm(alpha=0.15, adjust=False).mean()` directly.
 
     Warning: When it breaks:
@@ -210,7 +229,7 @@ def ema(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series | pd.Data
 
 
 def ema_deviation(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series | pd.DataFrame:
-    """How far the price is above (+) or below (-) its EMA, in price units.
+    r"""How far the price is above (+) or below (-) its EMA, in price units: $p_t - E_t$.
 
     Why you'd use it: for an asset that keeps snapping back to a moving fair
     value, this is the signal. Sell when it's far above the EMA, buy when it's
@@ -222,7 +241,7 @@ def ema_deviation(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series
         span: the EMA span (see `ema`).
 
     Returns:
-        Same shape and index as `prices`: price minus EMA.
+        Same shape and index as `prices`: price minus EMA, $p_t - E_t$.
 
     Note: Changing this for your data:
         The result is in price units, so a threshold like "sell above +14" only
@@ -240,7 +259,13 @@ def ema_deviation(prices: pd.Series | pd.DataFrame, span: int = 20) -> pd.Series
 
 
 def bollinger_bands(prices: pd.Series, window: int = 50, n_std: float = 2.0) -> pd.DataFrame:
-    """A rolling mean with bands `n_std` rolling standard deviations above and below it.
+    r"""A rolling mean with bands `n_std` rolling standard deviations above and below it.
+
+    With $\bar{p}_t$ and $s_t$ the rolling mean and std, and $k$ = `n_std`:
+
+    $$
+    \text{upper}_t = \bar{p}_t + k\, s_t, \qquad \text{lower}_t = \bar{p}_t - k\, s_t
+    $$
 
     Why you'd use it: it shows "unusually high" and "unusually low" directly
     on the price chart. Price crossing the upper band is *exactly the same* as
@@ -286,11 +311,11 @@ def bollinger_bands(prices: pd.Series, window: int = 50, n_std: float = 2.0) -> 
 
 
 def ols_hedge_ratio(price_a: pd.Series, price_b: pd.Series) -> float:
-    """How many units of B to short for each unit of A you buy, from a regression of A's price on B's.
+    r"""How many units of B to short for each unit of A you buy, from a regression of A's price on B's.
 
     Why you'd use it: if A and B are cointegrated (tied together in the long
-    run), `price_a - hedge_ratio * price_b` is a spread that keeps coming back
-    to a fixed level. That spread is what you trade.
+    run), $P_A - \beta P_B$ (with $\beta$ = `hedge_ratio`) is a spread that
+    keeps coming back to a fixed level. That spread is what you trade.
 
     We regress *prices*, not returns. Cointegration is about the price
     *levels* staying tied together. A regression on returns gives the ratio
@@ -301,12 +326,12 @@ def ols_hedge_ratio(price_a: pd.Series, price_b: pd.Series) -> float:
         price_b: a pandas Series of prices for asset B, same index as `price_a`.
 
     Returns:
-        The slope of the regression price_a = intercept + hedge_ratio * price_b,
+        The slope $\beta$ of the regression $P_A = c + \beta P_B + \varepsilon$,
         as a float.
 
     Note: Changing this for your data:
         The answer depends on which asset is on the left. Regressing B on A
-        does NOT give 1 / (this number) unless the fit is perfect. Pick the
+        does NOT give $1 / \beta$ unless the fit is perfect. Pick the
         order once and stick to it (people often put the pricier asset first).
 
     Warning: When it breaks:
@@ -377,10 +402,10 @@ def rolling_hedge_ratio(price_a: pd.Series, price_b: pd.Series, window: int = 10
 
 
 def make_spread(price_a: pd.Series, price_b: pd.Series, hedge_ratio: float | pd.Series) -> pd.Series:
-    """The spread: price of A minus `hedge_ratio` units of B. This is the thing you trade.
+    r"""The spread: price of A minus `hedge_ratio` units of B. This is the thing you trade.
 
-    Why you'd use it: holding +1 A and -hedge_ratio B is a position whose value
-    is this spread. If A and B are cointegrated it keeps coming back to a fixed
+    Why you'd use it: holding $+1$ A and $-\beta$ B ($\beta$ = `hedge_ratio`)
+    is a position whose value is this spread. If A and B are cointegrated it keeps coming back to a fixed
     level, so you buy it when it's low and sell it when it's high.
 
     Args:
@@ -390,7 +415,7 @@ def make_spread(price_a: pd.Series, price_b: pd.Series, hedge_ratio: float | pd.
             numbers with the same index (from `rolling_hedge_ratio`).
 
     Returns:
-        A pandas Series `price_a - hedge_ratio * price_b`, same index as
+        A pandas Series $P_A - \beta P_B$, same index as
         `price_a`. NaN wherever `hedge_ratio` is NaN.
 
     Note: Changing this for your data:
@@ -417,12 +442,12 @@ def make_spread(price_a: pd.Series, price_b: pd.Series, hedge_ratio: float | pd.
 
 
 def basket_spread(prices: pd.DataFrame, weights: dict[str, float], etf_column: str = "ETF") -> pd.Series:
-    """ETF price minus the fair value of what's inside it (the weighted sum of its components).
+    r"""ETF price minus the fair value of what's inside it (the weighted sum of its components).
 
     Why you'd use it: an ETF (or a basket like PICNIC_BASKET1 in Prosperity) is
     worth exactly the stuff inside it. When its price drifts above that fair
     value you sell the ETF and buy the components, and the other way round.
-    It's the pair spread generalised to N assets: a pair is just a basket with
+    It's the pair spread generalised to $N$ assets: a pair is just a basket with
     one component.
 
     Args:
@@ -431,11 +456,12 @@ def basket_spread(prices: pd.DataFrame, weights: dict[str, float], etf_column: s
         etf_column: name of the ETF's column.
 
     Returns:
-        A pandas Series `ETF - sum(weight * component)`, same index as `prices`.
+        A pandas Series $P_{ETF} - \sum_i w_i P_i$, where $w_i$ is the weight
+        of component $i$ and $P_i$ its price. Same index as `prices`.
 
     Note: Changing this for your data:
         If you don't know the weights, estimate them with a regression of the
-        ETF on all the components (the N-asset version of `ols_hedge_ratio`).
+        ETF on all the components (the $N$-asset version of `ols_hedge_ratio`).
 
     Warning: When it breaks:
         Real baskets have fees and creation costs, so the spread can sit away

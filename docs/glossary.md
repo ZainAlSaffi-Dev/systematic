@@ -1,6 +1,6 @@
 # Glossary
 
-Every term the library uses, in plain English. Use the search bar to jump straight to one.
+Every term the library uses. Use the search bar to jump straight to one.
 
 **Arbitrage**: making money from a price difference that *should* not exist. Pure arbitrage is risk-free. Statistical arbitrage isn't: you're betting that a gap closes *on average*.
 
@@ -10,7 +10,7 @@ Every term the library uses, in plain English. Use the search bar to jump straig
 
 **Basket**: a fixed bundle of assets (e.g. 6 croissants + 3 jams + 1 djembe). An ETF is a basket you can trade as one thing.
 
-**Basis point (bp)**: one hundredth of a percent (0.01%). Trading costs are usually quoted in bps: 1 bp on $10,000 is $1.
+**Basis point (bp)**: one hundredth of a percent (0.01%). Trading costs are usually quoted in bps: 1 bp on 10,000 dollars is 1 dollar.
 
 **Bid**: the highest price someone is currently willing to buy at. If you sell right now, you get the bid.
 
@@ -18,7 +18,7 @@ Every term the library uses, in plain English. Use the search bar to jump straig
 
 **Bollinger bands**: a rolling average plus and minus a few rolling standard deviations. Price above the upper band is the same thing as a rolling z-score above `n_std`.
 
-**Cointegration**: two (or more) prices that each wander around randomly, but some combination of them (like `A − 1.5·B`) keeps coming back to a fixed level. That combination is the spread you trade.
+**Cointegration**: two (or more) prices that each wander around randomly, but some combination of them (like $A - 1.5 B$) keeps coming back to a fixed level. That combination is the spread you trade.
 
 **Creation / redemption**: how ETFs stay close to fair value. Big traders can swap the component stocks for new ETF units (creation) or swap ETF units back into the stocks (redemption). When the ETF price drifts too far from the stocks, doing this is profitable, which pushes the price back.
 
@@ -42,7 +42,7 @@ Every term the library uses, in plain English. Use the search bar to jump straig
 
 **Hit rate**: the fraction of periods (or trades) that made money. A high hit rate with a bad Sharpe means small wins and big losses.
 
-**Hurst exponent**: a rough number for how a series behaves. 0.5 is a random walk, below 0.5 means it tends to reverse, above 0.5 means it tends to keep trending.
+**Hurst exponent**: a rough number $H$ for how a series behaves. $H = 0.5$ is a random walk, below 0.5 means it tends to reverse, above 0.5 means it tends to keep trending.
 
 **In-sample / out-of-sample**: in-sample is the data you fitted or tuned on. Out-of-sample is data the strategy has never seen. Only out-of-sample results mean anything.
 
@@ -88,9 +88,9 @@ Every term the library uses, in plain English. Use the search bar to jump straig
 
 **Returns**: how much a price changed, as a fraction. *Simple returns* add up across assets; *log returns* add up over time.
 
-**Sharpe ratio**: average PnL divided by how much it wobbles (its standard deviation), usually annualised. It measures return per unit of risk. Above 1 is decent; above 3 in a backtest usually means a bug.
+**Sharpe ratio**: average PnL divided by how much it wobbles (its standard deviation), $\bar{x} / s$, usually annualised. It measures return per unit of risk. Above 1 is decent; above 3 in a backtest usually means a bug.
 
-**Spread**: careful, there are two meanings. (1) In an order book: best ask minus best bid, the cost of crossing. (2) In stat arb: the hedged combination of prices you trade, like `A − 1.5·B`.
+**Spread**: careful, there are two meanings. (1) In an order book: best ask minus best bid, the cost of crossing. (2) In stat arb: the hedged combination of prices you trade, like $A - 1.5 B$.
 
 **Stationary**: a series whose average and wobble stay the same over time, so it keeps coming back to a fixed level. Mean-reversion strategies need a stationary spread.
 
@@ -100,4 +100,4 @@ Every term the library uses, in plain English. Use the search bar to jump straig
 
 **Walk-forward**: repeatedly tuning on a past window and testing on the next window, then sliding forward. It's the most honest way to test a strategy that gets re-tuned over time.
 
-**z-score**: how many standard deviations something is from its average. "z = 2" means unusually high, whatever the units.
+**z-score**: how many standard deviations something is from its average. $z = 2$ means unusually high, whatever the units.

@@ -243,3 +243,11 @@ def test_battery_works_on_a_single_spread_with_dates():
     battery = st.run_test_battery(spread.to_frame("spread"))
     assert list(battery.index) == ["spread"]
     assert battery.loc["spread", "stationarity"] == "stationary"
+
+
+def test_johansen_refuses_zero_lagged_changes():
+    # With k_ar_diff=0 statsmodels pairs today's change with today's level,
+    # which makes the trace test reject too often. We refuse it outright.
+    prices = data.etf_basket(500, seed=0)
+    with pytest.raises(ValueError, match="k_ar_diff"):
+        st.johansen_test(prices, k_ar_diff=0)

@@ -70,7 +70,13 @@ def best_ask(book: pd.DataFrame) -> pd.Series:
 
 
 def mid_price(book: pd.DataFrame) -> pd.Series:
-    """Halfway between the best bid and the best ask. The standard "price" of an asset.
+    r"""Halfway between the best bid and the best ask. The standard "price" of an asset.
+
+    $$
+    \text{mid} = \frac{b + a}{2}
+    $$
+
+    where $b$ is the best bid and $a$ is the best ask.
 
     Why you'd use it: almost every signal (z-scores, cointegration, returns) needs
     one number per timestamp, and the mid is the usual choice.
@@ -96,7 +102,7 @@ def mid_price(book: pd.DataFrame) -> pd.Series:
 
 
 def spread(book: pd.DataFrame) -> pd.Series:
-    """Best ask minus best bid: the cost of crossing the book.
+    r"""Best ask minus best bid: the cost of crossing the book, $a - b$.
 
     Why you'd use it: if you buy at the ask and immediately sell at the bid,
     you lose the spread. Any signal that predicts a move smaller than the spread
@@ -112,7 +118,7 @@ def spread(book: pd.DataFrame) -> pd.Series:
         For a spread in percent, divide by `mid_price(book)`.
 
     Warning: When it breaks:
-        A negative spread means the book is "crossed" (bid above ask). That's
+        A negative spread means the book is "crossed" ($b > a$). That's
         usually bad data, so filter those rows out.
 
     Examples:
@@ -122,7 +128,7 @@ def spread(book: pd.DataFrame) -> pd.Series:
 
 
 def microprice(book: pd.DataFrame) -> pd.Series:
-    """A mid price that leans towards the side with *less* volume.
+    r"""A mid price that leans towards the side with *less* volume.
 
     Why you'd use it: if the bid has a lot of volume and the ask has a little,
     the ask is about to get eaten and the price will likely tick up. The
@@ -130,7 +136,12 @@ def microprice(book: pd.DataFrame) -> pd.Series:
     estimate of "fair value" than the plain mid.
 
     The formula weights each side's price by the *other* side's volume:
-        microprice = (bid * ask_volume + ask * bid_volume) / (bid_volume + ask_volume)
+
+    $$
+    \text{microprice} = \frac{b\, V_a + a\, V_b}{V_b + V_a}
+    $$
+
+    where $b$, $a$ are the best bid and ask prices, and $V_b$, $V_a$ their volumes.
 
     Args:
         book: order book DataFrame with level-1 prices and volumes.
@@ -164,7 +175,7 @@ def _level_numbers(book: pd.DataFrame, side: str) -> list[int]:
 
 
 def vwap_mid(book: pd.DataFrame) -> pd.Series:
-    """Volume-weighted average price over all visible levels, averaged across bid and ask.
+    r"""Volume-weighted average price over all visible levels, averaged across bid and ask.
 
     Why you'd use it: the top level can be tiny and noisy. Averaging over every
     level, weighted by volume, gives a steadier price. This is what the IMC
@@ -174,10 +185,12 @@ def vwap_mid(book: pd.DataFrame) -> pd.Series:
         book: order book DataFrame with any number of levels.
 
     Returns:
-        A Series: (bid-side VWAP + ask-side VWAP) / 2.
+        A Series: $(\text{VWAP}_{bid} + \text{VWAP}_{ask}) / 2$, where each
+        side's VWAP is $\sum_i p_i v_i / \sum_i v_i$ over its levels $i$
+        (price $p_i$, volume $v_i$).
 
     Note: Changing this for your data:
-        To use only the top N levels, slice the level list below:
+        To use only the top $N$ levels, slice the level list below:
         `_level_numbers(book, "bid")[:N]`.
 
     Warning: When it breaks:
@@ -204,7 +217,7 @@ def vwap_mid(book: pd.DataFrame) -> pd.Series:
 
 
 def book_imbalance(book: pd.DataFrame, levels: int = 1) -> pd.Series:
-    """How lopsided the book is: +1 = all volume on the bid, -1 = all on the ask.
+    r"""How lopsided the book is: +1 = all volume on the bid, -1 = all on the ask.
 
     Why you'd use it: lots of buyers waiting and few sellers often means the
     price is about to go up. Imbalance is one of the most common short-term
@@ -215,11 +228,12 @@ def book_imbalance(book: pd.DataFrame, levels: int = 1) -> pd.Series:
         levels: how many levels to add up on each side. 1 = just the top.
 
     Returns:
-        A Series between -1 and +1: (bid volume - ask volume) / (bid volume + ask volume).
+        A Series between $-1$ and $+1$: $I = \frac{V_b - V_a}{V_b + V_a}$,
+        where $V_b$ and $V_a$ are the bid and ask volumes summed over `levels`.
 
     Note: Changing this for your data:
         If you only have trades (no book), a similar idea is the trade-sign
-        imbalance: (buy volume - sell volume) / total volume over a window.
+        imbalance: $(V_{buy} - V_{sell}) / V_{total}$ over a window.
 
     Warning: When it breaks:
         It's a short-term signal. Over minutes or days it predicts very little,

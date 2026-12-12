@@ -1,16 +1,16 @@
-"""Basic machine learning on price data, done without fooling yourself.
+r"""Basic machine learning on price data, done without fooling yourself.
 
 So basically, ML on prices is easy to *run* and very easy to get *wrong*. The
 models are one line each in scikit-learn (sklearn). The hard part is the
 plumbing around them, and that's what most of this file is:
 
 1. **Features** (`make_lag_features`): the inputs, built only from data you'd
-   actually have at row t.
+   actually have at row $t$.
 2. **Target** (`make_target`): the thing you predict, the FUTURE return. This
    is the one place in the whole library where we look forward in time, on
    purpose.
 3. **Alignment** (`align_features_and_target`): drop the NaN rows from both at
-   once, so row t of the features always sits next to row t of the target.
+   once, so row $t$ of the features always sits next to row $t$ of the target.
 4. **Validation** (`walk_forward_predict`): train on the past, predict the next
    block, slide forward, repeat. Never shuffle.
 5. **Scoring** (`information_coefficient`, `classification_report_simple`):
@@ -24,7 +24,7 @@ Plus `pca_factors` for the unsupervised side (finding common factors like
 Three rules that the old competition code broke, and this file exists to stop:
 
 - **Never predict price LEVELS.** Tomorrow's price is about today's price, so
-  any model gets R² ≈ 0.99 just by copying today's price ("persistence"). That
+  any model gets $R^2 \approx 0.99$ just by copying today's price ("persistence"). That
   number tells you nothing. Predict the *return* (or its sign) instead.
 - **Never shuffle a time series** (no `train_test_split(..., shuffle=True)`,
   which is sklearn's default!). Shuffling puts rows from the future into your
@@ -35,28 +35,28 @@ Three rules that the old competition code broke, and this file exists to stop:
 ## The models, in 2-3 lines each
 
 Regression models predict a number (the next return). Classification models
-predict a label (up = +1 or down = -1).
+predict a label (up = $+1$ or down = $-1$).
 
 - **linear** (`LinearRegression`): fits a straight-line (weighted sum) of the
   features by least squares. Works when the signal is weak and roughly linear,
   which on returns is most of the time. Breaks with many correlated features
   (coefficients blow up).
 - **ridge** (`Ridge`): linear regression plus a penalty on the size of the
-  coefficients (L2 penalty), which shrinks them towards 0. Same as linear but
+  coefficients ($L_2$ penalty), which shrinks them towards 0. Same as linear but
   stable when features are correlated. Needs scaling.
-- **lasso** (`Lasso`): linear regression with an L1 penalty, which sets weak
+- **lasso** (`Lasso`): linear regression with an $L_1$ penalty, which sets weak
   coefficients to exactly 0, so it picks features for you. Unstable when two
   features carry the same information (it picks one at random). Needs scaling.
 - **logistic** (`LogisticRegression`): linear model for up/down. It squashes a
   weighted sum through an S-curve into a probability of "up". The
-  classification twin of ridge (it has the same L2 penalty by default).
+  classification twin of ridge (it has the same $L_2$ penalty by default).
 - **svm_regression / svm_classification** (`SVR` / `SVC`): support vector
   machines. With the default RBF kernel they measure how similar a new row is
   to the training rows and predict from the most similar ones, so they can
   bend to non-linear patterns. Slow beyond ~10,000 rows and very sensitive to
   scaling and to `C`.
 - **random_forest_regression / _classification**: averages many decision trees
-  (each a sequence of yes/no splits like "return_lag_1 > 0.002?"), each grown
+  (each a sequence of yes/no splits like "is `return_lag_1` above 0.002?"), each grown
   on a random resample of the rows. Finds non-linear effects and interactions
   without scaling, but on noisy data deep trees memorise the noise.
 - **gradient_boosting_regression / _classification**
@@ -152,27 +152,27 @@ def make_lag_features(
     vol_window: int = 20,
     imbalance: pd.Series | None = None,
 ) -> pd.DataFrame:
-    """Build a table of model inputs (features) from one asset's prices, using only the past.
+    r"""Build a table of model inputs (features) from one asset's prices, using only the past.
 
     Why you'd use it: a model can only learn from what you feed it. These are
     the standard starting features for short-horizon prediction: recent
     returns, how stretched the price is from its average, and how jumpy it's
-    been. Every value on row t uses prices up to and including row t, never
+    been. Every value on row $t$ uses prices up to and including row $t$, never
     after, so a model trained on them can't cheat.
 
     Args:
         prices: a pandas Series of one asset's prices (e.g. the mid price).
             Must be positive with no NaNs.
         lags: which past one-step returns to include. Lag 1 is the most recent
-            return (from row t-1 to row t), lag 2 the one before that (t-2 to
-            t-1), and so on. More lags = more features = more ways to overfit.
+            return (from row $t-1$ to row $t$), lag 2 the one before that ($t-2$
+            to $t-1$), and so on. More lags = more features = more ways to overfit.
         zscore_window: rows used for the rolling z-score of the price (how many
             standard deviations it sits from its recent average).
         vol_window: rows used for the rolling volatility (standard deviation of
             recent returns).
         imbalance: optional extra feature, e.g. `orderbook.book_imbalance(book)`.
             Must have the same index as `prices`. Only pass values that were
-            known at each row (a snapshot of the book at row t is fine).
+            known at each row (a snapshot of the book at row $t$ is fine).
 
     Returns:
         A DataFrame with the same index as `prices` and columns
@@ -183,7 +183,7 @@ def make_lag_features(
 
     Note: Changing this for your data:
         Add your own columns the same way: anything computed with `.shift(k)`
-        for k >= 0, `.rolling(...)`, `.ewm(...)` or `.diff()` only looks
+        for $k \ge 0$, `.rolling(...)`, `.ewm(...)` or `.diff()` only looks
         backwards. For several assets, call this once per asset, or build
         cross-asset features (e.g. the market's return) and join them.
 
@@ -234,11 +234,18 @@ def make_lag_features(
 
 
 def make_target(prices: pd.Series, horizon: int = 1, kind: str = "regression") -> pd.Series:
-    """The thing the model predicts: the return over the NEXT `horizon` rows (or its sign).
+    r"""The thing the model predicts: the return over the NEXT `horizon` rows (or its sign).
+
+    $$
+    y_t = \frac{p_{t+h}}{p_t} - 1
+    $$
+
+    where $p_t$ is the price on row $t$ and $h$ = `horizon`. For
+    "classification" the target is the sign of $y_t$.
 
     Why you'd use it: you trade on what happens next, so that's what you
     predict. We predict the *return*, not the price: predicting tomorrow's price
-    level gets R² ≈ 0.99 for free by copying today's price, which tells you
+    level gets $R^2 \approx 0.99$ for free by copying today's price, which tells you
     nothing (see the module docstring).
 
     THIS IS THE ONLY PLACE IN THE LIBRARY THAT LOOKS INTO THE FUTURE. That's
@@ -249,15 +256,15 @@ def make_target(prices: pd.Series, horizon: int = 1, kind: str = "regression") -
     Args:
         prices: a pandas Series of one asset's prices. Positive, no NaNs.
         horizon: how many rows ahead. 1 = next row's return. Bigger horizons
-            make the targets of neighbouring rows overlap (rows t and t+1 share
-            `horizon - 1` of the same price moves), so use an embargo of at
-            least `horizon - 1` in `walk_forward_predict`.
+            make the targets of neighbouring rows overlap (rows $t$ and $t+1$ share
+            $h - 1$ of the same price moves), so use an embargo of at
+            least $h - 1$ in `walk_forward_predict`.
         kind: "regression" for the return itself (a number), or
             "classification" for its direction: +1 if it went up, -1 if down.
 
     Returns:
         A pandas Series named "target" with the same index as `prices`.
-        Row t is the return from row t to row t+horizon. The LAST `horizon`
+        Row $t$ is the return from row $t$ to row $t+h$. The LAST $h$
         rows are NaN (there's no future to look at). For "classification",
         rows where the price didn't move at all are also NaN (there's no
         direction to learn), and get dropped by `align_features_and_target`.
@@ -302,7 +309,7 @@ def align_features_and_target(features: pd.DataFrame, target: pd.Series) -> tupl
     Why you'd use it: features have NaNs at the start (warm-up of rolling
     windows) and the target has NaNs at the end (no future yet). If you
     `.dropna()` them separately they end up different lengths, and if you then
-    pass `.values` to sklearn, row t of the features gets paired with some
+    pass `.values` to sklearn, row $t$ of the features gets paired with some
     other row's target. That bug is silent and ruins everything. Doing it
     together, matched by index, makes it impossible.
 
@@ -451,7 +458,7 @@ def walk_forward_predict(
     embargo: int = 0,
     expanding: bool = True,
 ) -> pd.Series:
-    """Out-of-sample predictions: train on the past, predict the next block, slide forward, repeat.
+    r"""Out-of-sample predictions: train on the past, predict the next block, slide forward, repeat.
 
     Why you'd use it: this is the honest way to test a model on time series.
     Every prediction is made by a model that was trained only on rows BEFORE
@@ -477,9 +484,9 @@ def walk_forward_predict(
         test_len: rows predicted per fold before refitting. Smaller = refit more
             often (slower, adapts faster).
         embargo: rows skipped between the end of training and the start of the
-            test block. Use at least `horizon - 1` for a `horizon`-step target:
-            the last training row's target covers prices up to
-            `last_train_row + horizon`, so with a smaller gap it overlaps the
+            test block. Use at least $h - 1$ for an $h$-step target ($h$ = the
+            target's `horizon`): the target of the last training row $T$ covers
+            prices up to row $T + h$, so with a smaller gap it overlaps the
             first test row's target (the training set would contain part of
             the answer).
         expanding: True = each training window starts at row 0 and grows.
@@ -552,7 +559,14 @@ def walk_forward_predict(
 
 
 def information_coefficient(predictions, realised, method: str = "spearman") -> float:
-    """The IC: correlation between what you predicted and what actually happened.
+    r"""The IC: correlation between what you predicted and what actually happened.
+
+    $$
+    \text{IC} = \rho(\hat{y}, y)
+    $$
+
+    where $\hat{y}$ is the forecast, $y$ the realised return and $\rho$ the
+    correlation (of ranks for Spearman, of raw values for Pearson).
 
     Why you'd use it: it's the standard score for return forecasts. Spearman
     (the default) is the correlation of the RANKS, so it only asks "when you
@@ -560,11 +574,11 @@ def information_coefficient(predictions, realised, method: str = "spearman") -> 
     thrown off by a few huge outlier days.
 
     Don't expect big numbers. Returns are mostly noise, so even a good model
-    explains a tiny slice of them: R² on returns of 0.001-0.01 is normal, and
+    explains a tiny slice of them: $R^2$ on returns of 0.001 to 0.01 is normal, and
     an IC of 0.02-0.05 can be worth real money, because you get to use it on
     thousands of trades (the edge per trade is small, but it adds up and the
-    noise averages out). Rough noise level: with N independent predictions an
-    IC within about ±2/sqrt(N) of zero could be pure luck (±0.04 for N=2,500).
+    noise averages out). Rough noise level: with $N$ independent predictions an
+    IC within about $\pm 2/\sqrt{N}$ of zero could be pure luck ($\pm 0.04$ for $N = 2500$).
 
     This is the **time-series** IC (one asset, correlation across time). The
     cross-sectional IC (across assets, one day at a time, then averaged) is the
@@ -587,9 +601,9 @@ def information_coefficient(predictions, realised, method: str = "spearman") -> 
         instead (an IC on two values is mostly a hit rate in disguise).
 
     Warning: When it breaks:
-        With overlapping targets (horizon > 1) neighbouring rows are nearly the
-        same observation, so the ±2/sqrt(N) band is too narrow: N is really
-        about N / horizon. And trying 20 models and reporting the best IC
+        With overlapping targets ($h > 1$, $h$ = `horizon`) neighbouring rows are nearly the
+        same observation, so the $\pm 2/\sqrt{N}$ band is too narrow: $N$ is really
+        about $N / h$. And trying 20 models and reporting the best IC
         overstates it.
 
     Examples:
@@ -620,7 +634,7 @@ def information_coefficient(predictions, realised, method: str = "spearman") -> 
 
 
 def classification_report_simple(predicted_sign, realised_sign) -> dict:
-    """Hit rate of up/down predictions, next to the trivial guess of "always up".
+    r"""Hit rate of up/down predictions, next to the trivial guess of "always up".
 
     Why you'd use it: a 53% hit rate sounds good until you see the price went
     up 54% of the time, so "always predict up" beats your model. This puts the
@@ -638,8 +652,8 @@ def classification_report_simple(predicted_sign, realised_sign) -> dict:
         `hit_rate`: fraction of rows where the predicted direction was right.
         `always_up_hit_rate`: the hit rate you'd get by always saying "up"
         (just the fraction of rows that went up).
-        `edge`: `hit_rate - max(always_up_hit_rate, 1 - always_up_hit_rate)`,
-        i.e. how much you beat the better of "always up" and "always down".
+        `edge`: $H - \max(U, 1 - U)$, with $H$ = `hit_rate` and
+        $U$ = `always_up_hit_rate`, i.e. how much you beat the better of "always up" and "always down".
         Positive = better than the trivial guess. Note the trivial guess
         peeks a little (it knows which way the test period trended), so this is
         a tough bar.
@@ -692,7 +706,7 @@ def classification_report_simple(predicted_sign, realised_sign) -> dict:
 
 
 def pca_factors(returns: pd.DataFrame, n_components: int, train_len: int | None = None) -> dict:
-    """Find the few common factors that drive a panel of returns, and what's left after removing them.
+    r"""Find the few common factors that drive a panel of returns, and what's left after removing them.
 
     Why you'd use it: in a stock panel most of the daily movement is shared
     (everything goes up on a good day). PCA (principal component analysis)
@@ -721,14 +735,17 @@ def pca_factors(returns: pd.DataFrame, n_components: int, train_len: int | None 
 
     Returns:
         A dict with:
-        `loadings`: DataFrame (assets x factors), how much each asset
+        `loadings`: DataFrame (assets $\times$ factors), how much each asset
         loads on each factor. Signs are flipped so each factor's loadings sum
         to a positive number (so factor 1 goes UP when the market goes up).
         `explained_variance_ratio`: Series, the fraction of total variance each
         factor explains (in the rows it was fitted on).
-        `factor_returns`: DataFrame (time x factors), each factor's return per row.
+        `factor_returns`: DataFrame (time $\times$ factors), each factor's return
+        per row, $f_t = L^\top (r_t - \bar{r})$.
         `residual_returns`: DataFrame like `returns`: returns minus their mean
-        minus the part explained by the factors.
+        minus the part explained by the factors, $e_t = r_t - \bar{r} - L f_t$.
+        Here $r_t$ is the row of asset returns, $\bar{r}$ its mean over the fit
+        rows and $L$ the loadings matrix.
 
     Note: Changing this for your data:
         Assets with big volatility dominate PCA on raw returns. To give every
@@ -792,14 +809,21 @@ def pca_factors(returns: pd.DataFrame, n_components: int, train_len: int | None 
 
 
 def predictions_to_positions(predictions: pd.Series, threshold: float = 0.0, max_position: float = 1) -> pd.Series:
-    """Turn forecasts into positions: long when the forecast is high, short when low, flat in between.
+    r"""Turn forecasts into positions: long when the forecast is high, short when low, flat in between.
 
     Why you'd use it: a model gives you a number; a backtest needs a position.
     The threshold stops you trading on forecasts too small to beat your costs.
 
-        forecast >  threshold  ->  +max_position (long)
-        forecast < -threshold  ->  -max_position (short)
-        otherwise              ->  0 (flat)
+    $$
+    q_t = \begin{cases}
+    +Q & \text{if } \hat{y}_t > \tau \text{ (long)} \\
+    -Q & \text{if } \hat{y}_t < -\tau \text{ (short)} \\
+    0 & \text{otherwise (flat)}
+    \end{cases}
+    $$
+
+    with $\hat{y}_t$ the forecast on row $t$, $\tau$ = `threshold` and
+    $Q$ = `max_position`.
 
     Args:
         predictions: Series of forecasts (returns, or +1/-1 from a classifier),
@@ -814,7 +838,7 @@ def predictions_to_positions(predictions: pd.Series, threshold: float = 0.0, max
         A Series of positions with the same index as `predictions`. NaN
         forecasts become 0 (flat). Pass it to `backtest.run_backtest(prices.loc[positions.index], positions)`.
         The backtester shifts positions by one row, so the forecast made on
-        row t is held over the move from t to t+1, which is exactly what a
+        row $t$ is held over the move from $t$ to $t+1$, which is exactly what a
         horizon-1 target predicted.
 
     Note: Changing this for your data:

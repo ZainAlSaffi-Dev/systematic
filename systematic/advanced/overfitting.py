@@ -1,4 +1,4 @@
-"""Is my backtest Sharpe real, or did I just try enough things until one looked good?
+r"""Is my backtest Sharpe real, or did I just try enough things until one looked good?
 
 What problem this solves: if you try 100 strategy variants on the same data
 and keep the best, its Sharpe ratio is the *maximum* of 100 noisy numbers.
@@ -21,21 +21,22 @@ Why the basic version isn't enough: `backtest.performance_metrics` gives you
 one Sharpe and `validation.walk_forward_backtest` gives you one
 out-of-sample path. Neither tells you how many variants you tried to get there.
 
-Prerequisites: notebook 06 (backtesting, Sharpe) and 07 (validation,
+Prerequisites: lecture 06 (backtesting, Sharpe) and 07 (validation,
 walk-forward, embargo). You can skip this if you only ever tested one
 strategy with one set of parameters, decided before looking at the data.
 (Be honest about that.)
 
 Conventions used everywhere in this file:
 
-- Sharpe ratios are PER PERIOD (per row), NOT annualised: mean / std of the
-  PnL. Multiply by sqrt(252) yourself for daily data. The formulas below are
+- Sharpe ratios are PER PERIOD (per row), NOT annualised: $\bar{x} / s$, the
+  mean over the std of the PnL. Multiply by $\sqrt{252}$ yourself for daily data. The formulas below are
   written for the per-period number.
-- The std uses ddof=1 (divide by n - 1), the same as `performance_metrics`.
+- The std uses `ddof=1` (divide by $n - 1$), the same as `performance_metrics`.
 - Kurtosis is the Pearson kurtosis (a normal distribution has 3), not the
   "excess" kurtosis (normal = 0).
-- C(n, k), "n choose k", is the number of ways to pick k things out of n when
-  the order doesn't matter: n! / (k! * (n - k)!). E.g. C(4, 2) = 6, because
+- $\binom{n}{k}$, "$n$ choose $k$", is the number of ways to pick $k$ things
+  out of $n$ when the order doesn't matter: $\frac{n!}{k!\,(n - k)!}$. E.g.
+  $\binom{4}{2} = 6$, because
   from chunks {0, 1, 2, 3} you can pick 01, 02, 03, 12, 13, 23.
   `math.comb(n, k)` computes it.
 
@@ -80,7 +81,7 @@ def _sharpe_variance_term(pnl_values: np.ndarray, sharpe: float) -> float:
 
 
 def probabilistic_sharpe_ratio(pnl, benchmark_sharpe: float = 0.0) -> float:
-    """The probability that the TRUE per-period Sharpe ratio is above `benchmark_sharpe`.
+    r"""The probability that the TRUE per-period Sharpe ratio is above `benchmark_sharpe`.
 
     Why you'd use it: a Sharpe of 0.1 per day from 30 days could easily be
     luck. The same Sharpe from 1,000 days almost certainly isn't. PSR turns
@@ -88,24 +89,27 @@ def probabilistic_sharpe_ratio(pnl, benchmark_sharpe: float = 0.0) -> float:
 
     The formula (Bailey & Lopez de Prado 2012):
 
-        z   = (SR - SR_benchmark) * sqrt(n - 1) / sqrt(1 - skew * SR + (kurtosis - 1) / 4 * SR^2)
-        PSR = Phi(z)
+    $$
+    z = \frac{(SR - SR^*) \sqrt{n - 1}}{\sqrt{1 - \gamma_3\, SR + \frac{\gamma_4 - 1}{4} SR^2}},
+    \qquad \text{PSR} = \Phi(z)
+    $$
 
-    - SR: the per-period Sharpe ratio, mean(pnl) / std(pnl).
-    - SR_benchmark: the Sharpe you want to beat (0 = "is it positive at all?").
-    - n: number of PnL rows.
-    - skew: skewness of the PnL (negative = occasional big losses).
-    - kurtosis: Pearson kurtosis of the PnL (bigger = fatter tails, normal = 3).
-    - Phi: the standard normal cumulative distribution function (CDF):
-      Phi(z) = the probability that a draw from a Normal(0, 1) is below z.
-      Phi(0) = 0.5, Phi(1.645) = 0.95. It turns the z-score into a probability.
+    - $SR$: the per-period Sharpe ratio, mean / std of the PnL.
+    - $SR^*$: the Sharpe you want to beat, `benchmark_sharpe` (0 = "is it
+      positive at all?").
+    - $n$: number of PnL rows.
+    - $\gamma_3$: skewness of the PnL (negative = occasional big losses).
+    - $\gamma_4$: Pearson kurtosis of the PnL (bigger = fatter tails, normal = 3).
+    - $\Phi$: the standard normal cumulative distribution function (CDF):
+      $\Phi(z)$ = the probability that a draw from a $N(0, 1)$ is below $z$.
+      $\Phi(0) = 0.5$, $\Phi(1.645) = 0.95$. It turns the z-score into a probability.
 
     Fat tails and negative skew make the denominator bigger, so they LOWER the PSR.
 
     Args:
         pnl: a Series or 1-D array of PnL per row (not cumulative).
         benchmark_sharpe: the per-period Sharpe to beat. To use an annual
-            Sharpe, divide it by sqrt(252) first for daily data.
+            Sharpe, divide it by $\sqrt{252}$ first for daily data.
 
     Returns:
         A probability between 0 and 1. Above 0.95 is the usual "convincing" bar.
@@ -117,7 +121,7 @@ def probabilistic_sharpe_ratio(pnl, benchmark_sharpe: float = 0.0) -> float:
 
     Warning: When it breaks:
         Autocorrelated PnL (today's PnL predicts tomorrow's, common with slow
-        strategies) makes n look bigger than it really is, so PSR is too high.
+        strategies) makes $n$ look bigger than it really is, so PSR is too high.
         It says nothing about how many strategies you tried: that's the DSR.
 
     Examples:
@@ -145,7 +149,7 @@ def _expected_max_sharpe(n_trials: int, trials_sharpe_std: float) -> float:
 
 
 def deflated_sharpe_ratio(pnl, n_trials: int, trials_sharpe_std: float | None = None) -> float:
-    """The PSR against the Sharpe the luckiest of `n_trials` useless strategies would have shown.
+    r"""The PSR against the Sharpe the luckiest of `n_trials` useless strategies would have shown.
 
     Why you'd use it: you tried 50 parameter sets and kept the best. Even if
     all 50 were useless, the best one has a positive Sharpe just by luck. The
@@ -154,14 +158,21 @@ def deflated_sharpe_ratio(pnl, n_trials: int, trials_sharpe_std: float | None = 
 
     The formula:
 
-        SR_luckiest = sigma_SR * ((1 - gamma) * Phi^-1(1 - 1/N) + gamma * Phi^-1(1 - 1/(N e)))
-        DSR         = PSR(pnl, benchmark_sharpe = SR_luckiest)
+    $$
+    SR_{\text{luckiest}} = \sigma_{SR} \left( (1 - \gamma)\, \Phi^{-1}\left(1 - \frac{1}{N}\right)
+    + \gamma\, \Phi^{-1}\left(1 - \frac{1}{N e}\right) \right)
+    $$
 
-    - N: number of strategy variants you tried (`n_trials`).
-    - sigma_SR: how much the Sharpe ratios of those variants spread out (their std).
-    - gamma: the Euler-Mascheroni constant, 0.5772.
-    - e: Euler's number, 2.718.
-    - Phi^-1: the inverse of the standard normal CDF (`scipy.stats.norm.ppf`).
+    $$
+    \text{DSR} = \text{PSR}(\text{pnl}, SR^* = SR_{\text{luckiest}})
+    $$
+
+    - $N$: number of strategy variants you tried (`n_trials`).
+    - $\sigma_{SR}$: how much the Sharpe ratios of those variants spread out
+      (their std, `trials_sharpe_std`).
+    - $\gamma$: the Euler-Mascheroni constant, $\approx 0.5772$.
+    - $e$: Euler's number, $\approx 2.718$.
+    - $\Phi^{-1}$: the inverse of the standard normal CDF (`scipy.stats.norm.ppf`).
 
     Args:
         pnl: PnL per row of the strategy you picked (the winner).
@@ -169,10 +180,10 @@ def deflated_sharpe_ratio(pnl, n_trials: int, trials_sharpe_std: float | None = 
             Count honestly: every parameter set, every idea you threw away.
         trials_sharpe_std: the std of the per-period Sharpe ratios across all
             the variants. Best: compute it from your grid search. None =
-            use 1 / sqrt(n - 1), the spread you'd get from pure noise.
+            use $1 / \sqrt{n - 1}$, the spread you'd get from pure noise.
 
     Returns:
-        A probability between 0 and 1. Always <= the PSR, and it goes down as
+        A probability between 0 and 1. Always $\le$ the PSR, and it goes down as
         `n_trials` goes up. With `n_trials=1` it equals the PSR.
 
     Note: Changing this for your data:
@@ -201,15 +212,19 @@ def deflated_sharpe_ratio(pnl, n_trials: int, trials_sharpe_std: float | None = 
 
 
 def minimum_track_record_length(pnl, benchmark_sharpe: float = 0.0, confidence: float = 0.95) -> float:
-    """How many rows of PnL you need before you can say "the true Sharpe beats the benchmark" with `confidence`.
+    r"""How many rows of PnL you need before you can say "the true Sharpe beats the benchmark" with `confidence`.
 
     Why you'd use it: it answers "is 6 months of backtest enough?". It's the
-    PSR formula solved for n: the n at which PSR would hit `confidence`.
+    PSR formula solved for $n$: the $n$ at which PSR would hit `confidence`.
 
-        MinTRL = 1 + (1 - skew * SR + (kurtosis - 1) / 4 * SR^2) * (Phi^-1(confidence) / (SR - SR_benchmark))^2
+    $$
+    \text{MinTRL} = 1 + \left(1 - \gamma_3\, SR + \frac{\gamma_4 - 1}{4} SR^2\right)
+    \left(\frac{\Phi^{-1}(c)}{SR - SR^*}\right)^2
+    $$
 
-    Same symbols as in `probabilistic_sharpe_ratio`, plus Phi^-1(confidence):
-    the inverse of Phi, i.e. the z-score you have to reach (1.645 for 0.95).
+    Same symbols as in `probabilistic_sharpe_ratio`, plus $c$ = `confidence`
+    and $\Phi^{-1}(c)$: the inverse of $\Phi$, i.e. the z-score you have to
+    reach (1.645 for $c = 0.95$).
 
     Args:
         pnl: PnL per row.
@@ -252,7 +267,7 @@ def _sharpe_per_column(pnl_values: np.ndarray) -> np.ndarray:
 
 
 def probability_of_backtest_overfitting(pnl_matrix: pd.DataFrame, n_blocks: int = 10) -> dict:
-    """PBO via CSCV: how often the best-looking strategy in one half is below the median in the other half.
+    r"""PBO via CSCV: how often the best-looking strategy in one half is below the median in the other half.
 
     Why you'd use it: this needs no formula for "how many trials". You give
     it the PnL of EVERY variant you tried, and it checks directly whether
@@ -261,21 +276,21 @@ def probability_of_backtest_overfitting(pnl_matrix: pd.DataFrame, n_blocks: int 
     How CSCV (combinatorially symmetric cross-validation) works:
 
     1. Cut the rows into `n_blocks` equal chunks in time order (never shuffle).
-    2. For every way of choosing half the chunks (C(n_blocks, n_blocks / 2) ways):
+    2. For every way of choosing half the chunks ($\binom{S}{S/2}$ ways, $S$ = `n_blocks`):
        the chosen half is in-sample (IS), the other half is out-of-sample (OOS).
     3. Find the strategy with the best IS Sharpe.
-    4. Rank all strategies by OOS Sharpe (1 = worst, N = best). Turn the
-       winner's rank into a relative rank omega = rank / (N + 1), and into a
-       **logit** lambda = ln(omega / (1 - omega)). The logit just stretches a
+    4. Rank all strategies by OOS Sharpe (1 = worst, $N$ = best). Turn the
+       winner's rank into a relative rank $\omega = \text{rank} / (N + 1)$, and into a
+       **logit** $\lambda = \ln\left(\frac{\omega}{1 - \omega}\right)$. The logit just stretches a
        number between 0 and 1 onto the whole number line: 0.5 goes to 0,
        numbers above 0.5 go positive, numbers below go negative.
-       lambda > 0 = the IS winner is above the OOS median; lambda <= 0 = at
+       $\lambda > 0$ = the IS winner is above the OOS median; $\lambda \le 0$ = at
        or below it.
-    5. PBO = the fraction of splits with lambda <= 0.
+    5. PBO = the fraction of splits with $\lambda \le 0$.
 
     We use the rank convention of Bailey, Borwein, Lopez de Prado & Zhu
-    (2017): omega = rank / (N + 1). (Some code counts "strategies beaten" over
-    N - 1 instead; it gives slightly different numbers.)
+    (2017): $\omega = \text{rank} / (N + 1)$. (Some code counts "strategies beaten" over
+    $N - 1$ instead; it gives slightly different numbers.)
 
     How to read it: 0.5 = picking the IS winner is a coin flip; it tells you
     nothing. Near 0 = the IS winner really is good OOS. Above 0.5 = picking
@@ -289,7 +304,7 @@ def probability_of_backtest_overfitting(pnl_matrix: pd.DataFrame, n_blocks: int 
 
     Returns:
         A dict with `pbo` (float between 0 and 1), `n_splits` (int) and
-        `logits` (numpy array, one lambda per split, for a histogram).
+        `logits` (numpy array, one $\lambda$ per split, for a histogram).
 
     Note: Changing this for your data:
         It uses the per-period Sharpe to pick and rank. If you choose
@@ -297,9 +312,12 @@ def probability_of_backtest_overfitting(pnl_matrix: pd.DataFrame, n_blocks: int 
         `_sharpe_per_column` calls to that score.
 
     Warning: When it breaks:
-        Each half has only n_rows / 2 rows, so with short data every Sharpe is
+        Each half has only half the rows, so with short data every Sharpe is
         noisy and PBO drifts towards 0.5. If all your variants are nearly the
         same strategy, ranks are decided by tiny differences and PBO is noisy too.
+        One PBO value is itself noisy: on pure-noise PnL it averages about 0.43
+        but single runs range from 0.08 to 0.86 (lecture A3), so a value between
+        about 0.3 and 0.7 is not evidence either way.
 
     Examples:
         >>> pnl_matrix = pd.DataFrame({window: run_backtest(...)["pnl"] for window in windows})
@@ -344,7 +362,7 @@ def probability_of_backtest_overfitting(pnl_matrix: pd.DataFrame, n_blocks: int 
 def combinatorial_purged_cv_splits(
     n_rows: int, n_groups: int, n_test_groups: int, embargo: int = 0
 ) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Every way of using `n_test_groups` of `n_groups` time chunks as the test set, with a gap around each test chunk.
+    r"""Every way of using `n_test_groups` of `n_groups` time chunks as the test set, with a gap around each test chunk.
 
     Why you'd use it: walk-forward gives you ONE out-of-sample path, which is
     one draw of luck. CPCV tests on every combination of chunks, so you can
@@ -354,20 +372,20 @@ def combinatorial_purged_cv_splits(
     How it works:
 
     1. Cut rows 0..n_rows-1 into `n_groups` contiguous chunks (time order).
-    2. For each of the C(n_groups, n_test_groups) choices of test chunks:
+    2. For each of the $\binom{N}{k}$ choices of test chunks ($N$ = `n_groups`, $k$ = `n_test_groups`):
        test = those chunks; train = every other row, EXCEPT rows within
        `embargo` rows of a test chunk (before or after). That gap is the
        **purge/embargo**: it stops a training row from overlapping a test row
        through a rolling window or a multi-day target.
 
-    Counts you can check: there are C(n_groups, n_test_groups) splits, and
-    every chunk is in the test set of exactly C(n_groups - 1, n_test_groups - 1) of them.
+    Counts you can check: there are $\binom{N}{k}$ splits, and every chunk is
+    in the test set of exactly $\binom{N-1}{k-1}$ of them.
 
     Args:
         n_rows: number of rows in your data.
-        n_groups: number of chunks (N). 6 to 10 is typical.
-        n_test_groups: chunks per test set (k), between 1 and n_groups - 1.
-            k = 1 is ordinary k-fold (with purging).
+        n_groups: number of chunks ($N$). 6 to 10 is typical.
+        n_test_groups: chunks per test set ($k$), between 1 and $N - 1$.
+            $k = 1$ is ordinary k-fold (with purging).
         embargo: rows dropped from training on EACH side of every test chunk.
             Set it to at least your longest lookback window or target horizon.
 
@@ -418,23 +436,27 @@ def combinatorial_purged_cv_splits(
 
 
 def cpcv_paths(n_groups: int, n_test_groups: int) -> np.ndarray:
-    """Which CPCV split supplies each chunk of each full-length backtest path.
+    r"""Which CPCV split supplies each chunk of each full-length backtest path.
 
-    Why you'd use it: every chunk gets tested C(n_groups - 1, n_test_groups - 1)
-    times across the splits. Line those test results up and you get that
+    Why you'd use it: every chunk gets tested $\binom{N-1}{k-1}$ times across
+    the splits ($N$ = `n_groups`, $k$ = `n_test_groups`). Line those test results up and you get that
     many complete out-of-sample histories ("paths"), each covering every
     chunk exactly once. One Sharpe per path = a distribution, not a single number.
 
-    The rule (Lopez de Prado, AFML chapter 12): for chunk g, list the splits
-    that test g in the order `combinatorial_purged_cv_splits` returns them.
-    Path p uses the p-th one. So every (split, chunk) test result is used in
+    The rule (Lopez de Prado, AFML chapter 12): for chunk $g$, list the splits
+    that test $g$ in the order `combinatorial_purged_cv_splits` returns them.
+    Path $p$ uses the $p$-th one. So every (split, chunk) test result is used in
     exactly one path.
 
-    Number of paths = C(n_groups - 1, n_test_groups - 1) = n_test_groups * C(n_groups, n_test_groups) / n_groups.
+    Number of paths:
+
+    $$
+    \binom{N-1}{k-1} = \frac{k}{N} \binom{N}{k}
+    $$
 
     Args:
-        n_groups: same N you gave `combinatorial_purged_cv_splits`.
-        n_test_groups: same k.
+        n_groups: same $N$ you gave `combinatorial_purged_cv_splits`.
+        n_test_groups: same $k$.
 
     Returns:
         An int numpy array of shape (n_paths, n_groups). Entry [path, group]
@@ -442,8 +464,8 @@ def cpcv_paths(n_groups: int, n_test_groups: int) -> np.ndarray:
         result fills that chunk of that path.
 
     Note: Changing this for your data:
-        To build path p's PnL: for each chunk g, take the test PnL of split
-        `paths[p, g]` on chunk g's rows, and glue the chunks together in order.
+        To build path $p$'s PnL: for each chunk $g$, take the test PnL of split
+        `paths[p, g]` on chunk $g$'s rows, and glue the chunks together in order.
 
     Warning: When it breaks:
         The paths share training data, so their Sharpes are correlated. The

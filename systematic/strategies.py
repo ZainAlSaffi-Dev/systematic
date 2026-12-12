@@ -1,4 +1,4 @@
-"""Ready-made strategies: prices in, target positions out.
+r"""Ready-made strategies: prices in, target positions out.
 
 Every strategy in this file has the same shape:
 
@@ -10,7 +10,7 @@ row (+10 = long 10, -10 = short 10). That's exactly what
 `backtest.run_backtest(prices, positions)` wants, so every strategy here plugs
 straight into the backtester and into `validation.walk_forward_backtest`.
 
-Row t of `positions` only uses prices from rows 0..t. The backtester then
+Row $t$ of `positions` only uses prices from rows $0, \dots, t$. The backtester then
 shifts it by one row, so you always trade *after* you see the signal.
 
 What's in here:
@@ -99,23 +99,24 @@ def _check_weights(weights, etf_column: str) -> None:
 
 
 def band_state_machine(score: pd.Series, entry: float = 2.0, exit: float = 0.5) -> pd.Series:
-    """Turn a score (like a z-score) into +1 / 0 / -1: long, flat or short the thing you're scoring.
+    r"""Turn a score (like a z-score) into +1 / 0 / -1: long, flat or short the thing you're scoring.
 
     Why you'd use it: every mean-reversion rule is the same three lines:
     sell when the score is too high, buy when it's too low, close when it's
     back near the middle. The catch is the bit in between: when the score is
     between `exit` and `entry` you **keep whatever you had**. That memory is
-    why it's called a **state machine**: the answer at row t depends on the
-    score AND on the state you were in at row t-1.
+    why it's called a **state machine**: the answer at row $t$ depends on the
+    score AND on the state you were in at row $t-1$.
 
-    The rules, with `state` = what you hold (+1 long, -1 short, 0 flat):
+    The rules, with `state` = what you hold (+1 long, -1 short, 0 flat), $s$ =
+    `score`, $e$ = `entry` and $x$ = `exit`:
 
-    - flat and score > entry: go short (-1). It's too high, bet it comes down.
-    - flat and score < -entry: go long (+1). It's too low, bet it comes up.
-    - short and score <= exit: close (0). It came back down, take the profit.
-    - long and score >= -exit: close (0).
-    - short and score < -entry: flip straight to long (it overshot all the way).
-    - long and score > entry: flip straight to short.
+    - flat and $s > e$: go short ($-1$). It's too high, bet it comes down.
+    - flat and $s < -e$: go long ($+1$). It's too low, bet it comes up.
+    - short and $s \le x$: close (0). It came back down, take the profit.
+    - long and $s \ge -x$: close (0).
+    - short and $s < -e$: flip straight to long (it overshot all the way).
+    - long and $s > e$: flip straight to short.
     - anything else: keep the state you had.
 
     Args:
@@ -194,11 +195,13 @@ def pairs_bollinger(
     exit_z: float = 0.5,
     units: float = 1.0,
 ) -> pd.DataFrame:
-    """The classic pairs trade: trade the spread A - hedge_ratio * B when it leaves its Bollinger bands.
+    r"""The classic pairs trade: trade the spread $A - \beta B$ when it leaves its Bollinger bands.
+
+    Here $\beta$ is `hedge_ratio`, the units of B per unit of A.
 
     Why you'd use it: if A and B are cointegrated, the spread keeps coming
     back to its average. So when it's unusually high (z-score above `entry_z`)
-    you short the spread: sell A, buy hedge_ratio units of B. When it's
+    you short the spread: sell A, buy $\beta$ units of B. When it's
     unusually low you do the opposite. You close once it's back within
     `exit_z` of its rolling average. The z-score crossing `entry_z` is exactly
     the spread crossing a Bollinger band (`signals.bollinger_bands`).
@@ -207,7 +210,7 @@ def pairs_bollinger(
         prices: DataFrame with one column per asset (it can have other columns
             too; they get a position of 0).
         asset_a: column name of A (the one you hold 1 unit of per spread).
-        asset_b: column name of B (the one you hold -hedge_ratio units of).
+        asset_b: column name of B (the one you hold $-\beta$ units of).
         hedge_ratio: units of B per unit of A. Fit it on a TRAINING period with
             `signals.ols_hedge_ratio(train["A"], train["B"])` and pass it in.
             You can also pass a Series from `signals.rolling_hedge_ratio`
@@ -217,19 +220,19 @@ def pairs_bollinger(
             Only use it to see how much that bias flatters a backtest.
         window: rows in the rolling mean and std of the spread. Bigger =
             steadier bands, slower to react. Roughly a few half-lives.
-        entry_z: open a trade when |z| goes above this. Bigger = fewer trades.
-        exit_z: close when z comes back inside this. Must be < entry_z.
-        units: how many units of A one "spread" is. B gets hedge_ratio * units.
+        entry_z: open a trade when $|z|$ goes above this. Bigger = fewer trades.
+        exit_z: close when $|z|$ comes back inside this. Must be smaller than `entry_z`.
+        units: how many units of A one "spread" is. B gets $\beta \times$ `units`.
 
     Returns:
         A DataFrame of target positions, same index and columns as `prices`.
-        Column `asset_a` holds +units / 0 / -units, column `asset_b` holds the
-        opposite sign times hedge_ratio, every other column is 0. Flat during
+        Column `asset_a` holds +`units` / 0 / -`units`, column `asset_b` holds the
+        opposite sign times $\beta$, every other column is 0. Flat during
         the first `window - 1` rows (no z-score yet).
 
     Note: Changing this for your data:
         On real data, prices of different sizes make the units lopsided
-        (1 unit of a $300 stock vs 1 unit of a $15 one). That's fine: the
+        (1 unit of a 300-dollar stock vs 1 unit of a 15-dollar one). That's fine: the
         hedge ratio already sorts out how many of B you need per A. Scale
         `units` so one spread is a sensible amount of money.
 
@@ -296,13 +299,14 @@ def pairs_ou(
     exit_std: float = 0.0,
     units: float = 1.0,
 ) -> pd.DataFrame:
-    """The pairs trade with constant bands from an OU fit, instead of rolling Bollinger bands.
+    r"""The pairs trade with constant bands from an OU fit, instead of rolling Bollinger bands.
 
     Why you'd use it: rolling bands move around, and after a big jump they
     blow out wide right when you want a signal. If you believe the spread is
     an Ornstein-Uhlenbeck process (it keeps getting pulled back to one fixed
-    mean), the model gives you that mean and its long-run (equilibrium) std.
-    Those are constant, so the bands are too.
+    mean), the model gives you that mean $\mu$ and its long-run (equilibrium)
+    std $\sigma_{eq}$. Those are constant, so the bands $\mu \pm k\,\sigma_{eq}$
+    are too ($k$ = `entry_std` to open, `exit_std` to close).
 
     Args:
         prices: DataFrame with one column per asset.
@@ -312,7 +316,8 @@ def pairs_ou(
             period (the OU fit only makes sense for the spread it was fitted on,
             so a rolling ratio isn't allowed here).
         ou_fit: the dict from `ou.fit_ou(train_spread)`, fitted on the same
-            training period, with `train_spread = train[A] - hedge_ratio * train[B]`.
+            training period, where `train_spread` is the training-period spread
+            $A - \beta B$ ($\beta$ = `hedge_ratio`).
         entry_std: open a trade this many long-run stds from the OU mean.
         exit_std: close this many stds from the mean. 0 = close when the spread
             crosses the mean.
@@ -375,7 +380,7 @@ def zscore_reversion(
     exit_z: float = 0.5,
     units: float = 1.0,
 ) -> pd.Series | pd.DataFrame:
-    """Single-asset mean reversion: sell when the price is far above its rolling average, buy when far below.
+    r"""Single-asset mean reversion: sell when the price is far above its rolling average, buy when far below.
 
     Why you'd use it: some prices (a pegged product, a spread you built
     yourself, a very noisy product with a stable fair value) bounce around a
@@ -386,8 +391,8 @@ def zscore_reversion(
         prices: a Series (one asset) or a DataFrame (each column is traded on
             its own, completely independently).
         window: rows in the rolling mean and std. Bigger = slower.
-        entry_z: open when |z| goes above this.
-        exit_z: close when z comes back inside this. Must be < entry_z.
+        entry_z: open when $|z|$ goes above this.
+        exit_z: close when $|z|$ comes back inside this. Must be smaller than `entry_z`.
         units: position size when in a trade.
 
     Returns:
@@ -435,7 +440,7 @@ def ema_reversion(
     units: float = 1.0,
     max_multiple: float = 3.0,
 ) -> pd.Series:
-    """Mean reversion around an EMA, with a position that grows the further the price strays.
+    r"""Mean reversion around an EMA, with a position that grows the further the price strays.
 
     Why you'd use it: this is the IMC Prosperity rule for noisy products like
     SQUID_INK and VOLCANIC_ROCK: sell when the price is more than `threshold`
@@ -447,21 +452,28 @@ def ema_reversion(
     same bet as a huge one (40 above), even though the huge one has much more
     room to come back. (2) Once you're at the limit you can't add when it gets
     even cheaper. So here the size is proportional to the deviation:
-    `units` at the threshold, 2 * units at twice the threshold, and so on,
-    capped at `max_multiple * units` so a runaway trend can't blow you up.
+    `units` at the threshold, twice `units` at twice the threshold, and so on,
+    capped at `max_multiple` times `units` so a runaway trend can't blow you up.
+    With deviation $d_t = p_t - E_t$ (price minus EMA), threshold $T$, `units`
+    $u$ and `max_multiple` $M$:
+
+    $$
+    \text{position}_t = -u \cdot \mathrm{clip}\left(\frac{d_t}{T}, -M, M\right)
+    \quad \text{if } |d_t| > T, \text{ else } 0
+    $$
 
     Args:
         prices: a pandas Series of prices (e.g. the mid price).
         span: EMA span (see `signals.ema`). Bigger = smoother fair value.
-            alpha = 2 / (span + 1), where alpha is the weight the EMA gives
+            $\alpha = 2 / (\text{span} + 1)$, where $\alpha$ is the weight the EMA gives
             the newest price (the rest goes to the old EMA). The IMC code used
-            alpha 0.15, so span ~12.
+            $\alpha = 0.15$, so span $\approx 12$.
         threshold: how far from the EMA (in PRICE units) before you trade.
             It's specific to each asset: the IMC value was 14 for SQUID_INK.
             Bigger = fewer trades.
         units: position size when the deviation is exactly `threshold`.
-        max_multiple: the cap. The position never goes past
-            `max_multiple * units` either way.
+        max_multiple: the cap $M$. The position never goes past
+            $M u$ either way.
 
     Returns:
         A pandas Series of target positions, same index as `prices`.
@@ -518,11 +530,12 @@ def basket_arbitrage(
     units: float = 1.0,
     hedge_components: bool = True,
 ) -> pd.DataFrame:
-    """Trade an ETF (or basket) against the stuff inside it when its premium is unusually big.
+    r"""Trade an ETF (or basket) against the stuff inside it when its premium is unusually big.
 
     Why you'd use it: an ETF is worth the weighted sum of its components (its
     fair value, or **NAV**, net asset value). The **premium** is
-    `ETF - sum(weight * component)`. When the premium's z-score is above
+    $P_{ETF} - \sum_i w_i P_i$, with $w_i$ the weight and $P_i$ the price of
+    component $i$. When the premium's z-score is above
     `entry_z`, the ETF is expensive: sell 1 ETF and buy `weight` units of
     each component. When it's below `-entry_z`, do the opposite.
 
@@ -542,15 +555,15 @@ def basket_arbitrage(
             e.g. {"CROISSANTS": 6, "JAMS": 3, "DJEMBES": 1}.
         etf_column: name of the ETF / basket column.
         window: rows in the rolling mean and std of the premium.
-        entry_z: open a trade when |z| of the premium goes above this.
-        exit_z: close when it comes back inside this. Must be < entry_z.
-        units: how many ETFs one trade is. Each component gets weight * units.
+        entry_z: open a trade when $|z|$ of the premium goes above this.
+        exit_z: close when it comes back inside this. Must be smaller than `entry_z`.
+        units: how many ETFs one trade is. Each component gets $w_i \times$ `units`.
         hedge_components: True = trade both legs (arbitrage), False = ETF only.
 
     Returns:
         A DataFrame of target positions, same index and columns as `prices`.
         With `hedge_components=True`, every row has
-        component position = -weight * ETF position.
+        component position $= -w_i \times$ ETF position.
 
     Note: Changing this for your data:
         If the premium has a fixed offset (fees, a cash component), the rolling
@@ -561,7 +574,7 @@ def basket_arbitrage(
         Check the premium is stationary first (`stats_tests.stationarity_check`).
         If it isn't (like the Prosperity PICNIC_BASKET1 on our 2,000-tick sample),
         the rolling z-score only chases a moving average. And hedging means
-        trading every leg, so you pay costs on 1 + len(weights) assets.
+        trading every leg, so you pay costs on $1 + n$ assets ($n$ components).
 
     Examples:
         >>> positions = basket_arbitrage(prices, {"X": 6, "Y": 3, "Z": 1}, "ETF", window=200)
@@ -598,24 +611,25 @@ def creation_redemption_arbitrage(
     units: float = 1.0,
     fair_premium: float = 0.0,
 ) -> pd.DataFrame:
-    """A SIMPLIFIED model of ETF creation/redemption arbitrage: trade only when the premium beats the cost.
+    r"""A SIMPLIFIED model of ETF creation/redemption arbitrage: trade only when the premium beats the cost.
 
     Why you'd use it: this is how real ETF prices are kept close to fair value.
     Big banks called **authorised participants** (APs) can:
 
     - **Create** new ETF units: hand the ETF issuer the component stocks,
-      get ETF units back. Worth doing when the ETF trades ABOVE NAV + cost:
+      get ETF units back. Worth doing when the ETF trades ABOVE $\text{NAV} + c$
+      ($c$ = the cost):
       buy the components, create ETF units, sell them at the high price.
     - **Redeem** ETF units: hand ETF units back, get the components. Worth
-      doing when the ETF trades BELOW NAV - cost: buy the cheap ETF, redeem
+      doing when the ETF trades BELOW $\text{NAV} - c$: buy the cheap ETF, redeem
       it, sell the components.
 
-    Either way, the AP locks in |premium| - cost straight away. That's why the
+    Either way, the AP locks in $|\text{premium}| - c$ straight away. That's why the
     premium can only drift as far as the cost before someone trades it back.
 
     > SIMPLIFIED: none of our data (Prosperity, Algothon) lets you actually
     > create or redeem. So here we do the next best thing with positions:
-    > when the premium goes past +-creation_cost we open the same hedged trade
+    > when the premium goes past $\pm c$ (`creation_cost`) we open the same hedged trade
     > (short ETF + long components, or the reverse) and HOLD it until the
     > premium converges back to 0. A real AP doesn't have to wait for that.
 
@@ -629,7 +643,7 @@ def creation_redemption_arbitrage(
         etf_column: name of the ETF column.
         creation_cost: the all-in cost of one round trip for one ETF, in price
             units: fees + crossing the bid-ask spread on every leg + anything
-            else. Trades only happen when |premium| > creation_cost.
+            else. Trades only happen when $|\text{premium}| > c$.
         units: how many ETFs one trade is.
         fair_premium: the premium you'd expect with no mispricing, in price
             units. 0 for a perfect basket. If the ETF always trades at an
@@ -639,11 +653,11 @@ def creation_redemption_arbitrage(
 
     Returns:
         A DataFrame of target positions, same index and columns as `prices`.
-        All zeros if the premium never leaves fair_premium +- creation_cost.
+        All zeros if the premium never leaves `fair_premium` $\pm c$.
 
     Note: Changing this for your data:
         Work out `creation_cost` honestly: half the bid-ask spread of the ETF
-        plus weight * half-spread of every component is the bare minimum.
+        plus $w_i$ times the half-spread of every component $i$ is the bare minimum.
 
     Warning: When it breaks:
         If the premium has a permanent offset (fees, a cash buffer) and you
@@ -690,7 +704,7 @@ def inventory_skewed_quotes(
     half_spread: float = 1.0,
     skew_per_unit: float | None = None,
 ) -> pd.DataFrame:
-    """Where to put your bid and ask: around fair value, shifted against what you already hold.
+    r"""Where to put your bid and ask: around fair value, shifted against what you already hold.
 
     Why you'd use it: a **market maker** posts a bid (a price you'll buy at)
     and an ask (a price you'll sell at) and earns the gap when both get
@@ -700,8 +714,12 @@ def inventory_skewed_quotes(
     move both quotes DOWN, so your ask is more attractive (you sell more) and
     your bid less attractive (you buy less). When short, move them up.
 
-        bid = fair_value - half_spread - skew_per_unit * position
-        ask = fair_value + half_spread - skew_per_unit * position
+    $$
+    \text{bid} = F - h - k q, \qquad \text{ask} = F + h - k q
+    $$
+
+    where $F$ is `fair_value`, $h$ is `half_spread`, $k$ is `skew_per_unit`
+    and $q$ is `position`.
 
     Args:
         fair_value: a pandas Series of what you think the asset is worth
@@ -711,7 +729,7 @@ def inventory_skewed_quotes(
         half_spread: distance from fair value to each quote when you're flat.
             Bigger = more profit per fill, fewer fills.
         skew_per_unit: how far both quotes move per unit you hold.
-            Default `half_spread / max_position`: at the full limit the quotes
+            Default $h / Q$ ($Q$ = `max_position`): at the full limit the quotes
             move by a whole half-spread, so your ask sits right on fair value
             (you're happy to sell at fair just to get rid of inventory).
 
@@ -766,22 +784,23 @@ def simulate_market_making(
     skew_per_unit: float | None = None,
     order_size: float = 1.0,
 ) -> pd.DataFrame:
-    """A small, honest market-making simulator: quote with skew, get filled when the market crosses you.
+    r"""A small, honest market-making simulator: quote with skew, get filled when the market crosses you.
 
     Why you'd use it: market making doesn't fit the "target positions" mould
     of `backtest.run_backtest`. You don't choose your position, the other
     traders do, by hitting your quotes. So we have to step through time and
     keep track of fills, position and cash ourselves.
 
-    Each row t:
+    Each row $t$:
 
-    1. Quote with `inventory_skewed_quotes`, using fair_value[t] and the position you have now.
-    2. The quotes rest until row t+1. If the best ask at t+1 is at or below
+    1. Quote with `inventory_skewed_quotes`, using `fair_value` at row $t$ and the position you have now.
+    2. The quotes rest until row $t+1$. If the best ask at $t+1$ is at or below
        your bid, someone sold to you: you buy `order_size` at your bid. If
-       the best bid at t+1 is at or above your ask, you sell at your ask.
-       No buying past +max_position, no selling past -max_position.
-    3. Equity = cash + position * mid (the position valued at the mid,
-       which is called **marking to market**).
+       the best bid at $t+1$ is at or above your ask, you sell at your ask.
+       No buying past $+Q$, no selling past $-Q$ ($Q$ = `max_position`).
+    3. $\text{equity} = \text{cash} + q \cdot \text{mid}$, with $q$ the
+       position (the position valued at the mid, which is called
+       **marking to market**).
 
     How optimistic is this fill model? Very, in some ways:
 

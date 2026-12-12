@@ -53,7 +53,7 @@ walk_forward_splits(n, train_len, test_len, embargo=0, expanding=False) -> list[
 
 ## Variable names
 
-Name things after what they *are*, in plain English. You should be able to read a line out loud and have it make sense.
+Name things after what they *are*. You should be able to read a line out loud and have it make sense.
 
 | Don't | Do |
 |---|---|
@@ -85,10 +85,17 @@ Every public function has the same sections, in this order:
 
 ```python
 def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
-    """How far the price is from its recent average, in standard deviations.
+    r"""How far the price is from its recent average, in standard deviations.
+
+    $$
+    z_t = \frac{p_t - \bar{p}_t}{s_t}
+    $$
+
+    where $p_t$ is the price, and $\bar{p}_t$ and $s_t$ are the mean and
+    standard deviation of the last `window` prices.
 
     Why you'd use it: it puts any series on the same scale, so "2" always means
-    "unusually high" whether the asset trades at $5 or $5000.
+    "unusually high" whether the asset trades at 5 dollars or 5000.
 
     Args:
         prices: a pandas Series of prices, one per timestamp (e.g. the mid price).
@@ -104,23 +111,25 @@ def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
 
     Warning: When it breaks:
         On a trending price the z-score stays extreme for a long time, so a
-        "sell when z > 2" rule keeps selling into the trend.
+        "sell when $z > 2$" rule keeps selling into the trend.
 
     Examples:
         >>> z = zscore(spread, window=50)
     """
 ```
 
-- **Args** says what each input is in plain English, and what happens if you make it bigger or smaller.
+- **Args** says what each input is, and what happens if you make it bigger or smaller.
 - **Returns** says the shape you get back and where the NaNs are.
 - **Changing this for your data** says what to edit if your data looks different.
 - **When it breaks** says the situations where the method gives you garbage. Read this one.
 
+**Maths is LaTeX.** In docstrings and notebook markdown, every formula or maths symbol goes in `$...$` (inline) or `$$...$$` (display, on its own lines with a blank line before and after). The docs site renders it. Use a raw docstring (`r"""..."""`) whenever there is a backslash, so `\phi` stays `\phi`. Where a code name and a symbol mean the same thing, say so once, e.g. "`persistence` ($\phi$)". Write money as "5 dollars", never with a dollar sign, which would start a formula. **Code comments stay plain text** (`phi * yesterday + noise`), because nothing renders them.
+
 ## How the comments are written
 
-They're written the way you'd explain it to a mate in a uni study session. Casual, direct, no jargon walls. If a real technical term matters, we use it and explain it in one sentence right there.
+If a real technical term matters, we use it and explain it in one sentence right there.
 
-Here's the voice:
+For example:
 
 > So basically, this checks whether the spread keeps coming back to its average. If it does, we can trade it: sell when it's high, buy when it's low. The test we use is called ADF (Augmented Dickey-Fuller). It's a regression of today's change on yesterday's level, and the p-value tells you how likely you'd see this result if the series was actually a random walk. Small p-value (under 0.05) = good, the spread is probably **stationary**, which means it has a fixed average it keeps returning to. Obviously don't just trust one p-value though. If you test 100 pairs, about 5 will pass by pure luck. That's why we also do the multiple-testing correction further down.
 

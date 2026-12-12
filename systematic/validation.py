@@ -77,13 +77,13 @@ def train_test_split_time(data: pd.Series | pd.DataFrame, train_frac: float = 0.
 def walk_forward_splits(
     n_rows: int, train_len: int, test_len: int, embargo: int = 0, expanding: bool = False
 ) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Row numbers for a sequence of train/test splits that march forward in time.
+    r"""Row numbers for a sequence of train/test splits that march forward in time.
 
     Why you'd use it: this is how you'd actually run a strategy live. Fit on
     the past, trade the next chunk, then refit including that chunk, trade the
     next one, and so on. You get many test periods instead of one.
 
-    Fold k looks like this (rolling window):
+    Fold $k$ looks like this (rolling window):
 
         [ ... train_len rows ... ][ embargo ][ test_len rows ]
                       -> slide everything forward by test_len for fold k+1
@@ -187,7 +187,7 @@ def grid_search(
     warmup: int = 0,
     periods_per_year: float = 252,
 ) -> dict:
-    """Try every parameter combination on train, pick the best, then (optionally) check it on test.
+    r"""Try every parameter combination on train, pick the best, then (optionally) check it on test.
 
     Why you'd use it: the honest way to tune. The winner is chosen using
     `train_prices` only, and `test_prices` is touched exactly once, for the winner.
@@ -200,7 +200,7 @@ def grid_search(
     Args:
         strategy_fn: `strategy_fn(prices, **params) -> positions` (no NaNs).
         param_grid: dict of lists, e.g. `{"window": [20, 50], "entry": [1.5, 2.0]}`.
-            Every combination is tried (here 2 x 2 = 4). The count multiplies
+            Every combination is tried (here $2 \times 2 = 4$). The count multiplies
             fast, and the more you try, the luckier the best one gets.
         train_prices: prices to choose on.
         test_prices: later prices to report on, or None to skip. Must come

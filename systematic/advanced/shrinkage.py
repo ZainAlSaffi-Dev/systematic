@@ -1,8 +1,8 @@
-"""Shrinkage: pull noisy estimates towards zero (or towards something simpler) so they're less wrong on average.
+r"""Shrinkage: pull noisy estimates towards zero (or towards something simpler) so they're less wrong on average.
 
 What problem this solves: every number you estimate from data (a mean
 return, a z-score, a covariance) is the truth plus noise. When you estimate
-LOTS of numbers at once (50 stocks' alphas, a 50 x 50 covariance matrix), the
+LOTS of numbers at once (50 stocks' alphas, a $50 \times 50$ covariance matrix), the
 biggest estimates are biggest partly because their noise happened to be big.
 If you trade on them as-is, you over-bet on luck. **Shrinkage** deliberately
 pulls the estimates in. You add a small bias and remove a lot of noise, and
@@ -20,15 +20,15 @@ Three tools, from simplest to fanciest:
 
 Why the basic version isn't enough: the raw sample estimate is the "basic
 version", and with many assets and few days it's dominated by noise. A
-min-variance portfolio built from a raw 50 x 50 covariance from 250 days puts
+min-variance portfolio built from a raw $50 \times 50$ covariance from 250 days puts
 big bets on directions that only look safe by luck.
 
-Prerequisites: notebook 02 (z-scores, p-values) and A1 (eigenvalues and the
+Prerequisites: lecture 02a (z-scores, p-values) and A1 (eigenvalues and the
 Marchenko-Pastur edge). You can skip this if you estimate only a few numbers
 from lots of data: shrinkage matters when (number of estimates) / (number of
 observations) isn't small.
 
-The aspect ratio is N / T (assets over days), the same as in `factors.py`.
+The aspect ratio is $N / T$ (assets over days), the same as in `factors.py`.
 
 Further reading (refinements we deliberately left out):
 
@@ -72,7 +72,7 @@ def _same_type_as(original, values: np.ndarray):
 
 
 def james_stein_shrink(estimates, noise_variance: float = 1.0):
-    """Multiply every estimate by one factor between 0 and 1 (the positive-part James-Stein estimator).
+    r"""Multiply every estimate by one factor between 0 and 1 (the positive-part James-Stein estimator).
 
     Why you'd use it: if you have a z-score for each of 50 stocks, the
     collection is more spread out than the true values, because noise adds
@@ -80,16 +80,19 @@ def james_stein_shrink(estimates, noise_variance: float = 1.0):
     everything by that much. It's provably better on average (lower total
     squared error) than the raw estimates whenever you have 3 or more.
 
-    The formula, for m estimates z_1..z_m each with noise variance sigma^2:
+    The formula, for $m$ estimates $z_1, \dots, z_m$ each with noise variance $\sigma^2$:
 
-        factor = max(0, 1 - (m - 2) * sigma^2 / sum(z_i^2))
-        shrunk = factor * z
+    $$
+    c = \max\left(0,\ 1 - \frac{(m - 2)\, \sigma^2}{\sum_i z_i^2}\right),
+    \qquad \hat{z}_i = c\, z_i
+    $$
 
-    - m: how many estimates.
-    - sigma^2: the noise variance of each estimate (1 for z-scores).
-    - sum(z_i^2): the total squared size of the estimates. If that's about
-      what noise alone would give (m * sigma^2), the factor is near 0.
-    The "max(0, ...)" is the **positive part**: without it, a tiny sum would
+    - $m$: how many estimates.
+    - $\sigma^2$: the noise variance of each estimate, `noise_variance` (1 for z-scores).
+    - $\sum_i z_i^2$: the total squared size of the estimates. If that's about
+      what noise alone would give ($m \sigma^2$), the factor $c$ is near 0.
+
+    The $\max(0, \dots)$ is the **positive part**: without it, a tiny sum would
     give a negative factor and flip every sign, which is silly.
 
     Args:
@@ -105,7 +108,7 @@ def james_stein_shrink(estimates, noise_variance: float = 1.0):
     Note: Changing this for your data:
         This shrinks towards 0. To shrink towards the average instead, pass
         `estimates - estimates.mean()`, add the mean back afterwards, and the
-        maths uses m - 3 instead of m - 2.
+        maths uses $m - 3$ instead of $m - 2$.
 
     Warning: When it breaks:
         If the estimates have different noise levels (one stock has 1,000 days
@@ -128,26 +131,29 @@ def james_stein_shrink(estimates, noise_variance: float = 1.0):
 
 
 def tweedie_shrink(z_scores):
-    """Empirical-Bayes shrinkage: pull each z-score towards zero, more for the ones that are probably noise.
+    r"""Empirical-Bayes shrinkage: pull each z-score towards zero, more for the ones that are probably noise.
 
     Why you'd use it: James-Stein shrinks everything by the same factor. But
     if 45 of your 50 stocks have no edge and 5 have a big one, you want to
     crush the 45 and leave the 5 alone. Tweedie's formula does that, using
     the shape of the whole crowd of z-scores to judge each one.
 
-    The formula (Tweedie / Efron), for z = true_value + noise with noise variance 1:
+    The formula (Tweedie / Efron), for $z = \mu + \varepsilon$ (true value
+    $\mu$ plus noise $\varepsilon$ with variance 1):
 
-        E[true_value | z] = z + d/dz log f(z)
+    $$
+    E[\mu \mid z] = z + \frac{d}{dz} \log f(z)
+    $$
 
-    - f(z): the density of ALL the z-scores together (how crowded each value
+    - $f(z)$: the density of ALL the z-scores together (how crowded each value
       is). We estimate it with a **Gaussian KDE** (kernel density estimate: a
       smooth histogram made by putting a little bell curve on each point).
-    - d/dz log f(z): the slope of the log-density. In a crowded region
-      sloping down away from 0, this points back towards 0, so z gets pulled in.
+    - $\frac{d}{dz} \log f(z)$: the slope of the log-density. In a crowded region
+      sloping down away from 0, this points back towards 0, so $z$ gets pulled in.
       Far out in a quiet tail the density is flat-ish, so the pull is weak.
 
     Two safety rules on top (the formula is noisy at the edges):
-    the result never gets further from 0 than z was, and it never flips sign
+    the result never gets further from 0 than $z$ was, and it never flips sign
     (it stops at 0 instead).
 
     Args:
@@ -197,7 +203,7 @@ def tweedie_shrink(z_scores):
 
 
 def denoise_covariance(returns: pd.DataFrame) -> pd.DataFrame:
-    """A cleaned covariance matrix: the eigenvalues that look like pure noise are replaced by their average.
+    r"""A cleaned covariance matrix: the eigenvalues that look like pure noise are replaced by their average.
 
     Why you'd use it: a sample covariance from few days and many assets has
     some eigenvalues that are too small (directions that look riskless but
@@ -211,7 +217,7 @@ def denoise_covariance(returns: pd.DataFrame) -> pd.DataFrame:
     2. Eigen-decompose it. Any eigenvalue below the Marchenko-Pastur edge
        (`factors.marchenko_pastur_edge(N, T)`) is treated as noise.
     3. Replace all the noise eigenvalues by their average. The sum of the
-       eigenvalues (the **trace**, here N) stays the same, so the total
+       eigenvalues (the **trace**, here $N$) stays the same, so the total
        variance doesn't change.
     4. Rebuild the correlation, set its diagonal back to exactly 1, and
        multiply the stds back in.
@@ -220,7 +226,7 @@ def denoise_covariance(returns: pd.DataFrame) -> pd.DataFrame:
         returns: DataFrame of returns, one column per asset, no NaNs.
 
     Returns:
-        The denoised covariance matrix as a DataFrame (assets x assets). Same
+        The denoised covariance matrix as a DataFrame (assets $\times$ assets). Same
         variances as the sample covariance (so the same trace), and positive
         semi-definite (no negative eigenvalues: no portfolio has negative variance).
 

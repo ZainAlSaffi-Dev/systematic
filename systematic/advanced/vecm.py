@@ -1,4 +1,4 @@
-"""Multi-asset error correction (VECM): pairs trading for any number of assets at once.
+r"""Multi-asset error correction (VECM): pairs trading for any number of assets at once.
 
 What problem this solves: in a pairs trade you have two prices that wander
 around but stay tied together, and you bet on the gap closing. Real groups of
@@ -7,37 +7,42 @@ competitors at once, three currencies linked by a cross rate, an ETF and five
 of its holdings. A **VECM** (vector error correction model) handles all of
 them in one model.
 
-The model, for prices y_t (one entry per asset):
+The model, for prices $y_t$ (one entry per asset):
 
-    change_in_prices_t = alpha @ (beta.T @ y_(t-1) + constant) + noise_t
+$$
+\Delta y_t = \alpha \left(\beta^\top y_{t-1} + c\right) + \varepsilon_t
+$$
 
-- `beta` (N x r): each column is a **cointegrating vector**, a set of weights
+where $\Delta y_t = y_t - y_{t-1}$ is the change in prices, $c$ the constant
+and $\varepsilon_t$ the noise.
+
+- `beta` ($\beta$, $N \times r$): each column is a **cointegrating vector**, a set of weights
   that turns the wandering prices into a stationary spread. Read each column
   as a hedge portfolio: weights [1, -0.5, -1.0] mean "long 1 of asset 1, short
   0.5 of asset 2 and 1.0 of asset 3".
-- `beta.T @ y + constant` is the **error-correction term**: how far each
+- $\beta^\top y + c$ is the **error-correction term**: how far each
   spread is from its long-run level right now.
-- `alpha` (N x r): the **adjustment speeds**, how much each asset moves per
+- `alpha` ($\alpha$, $N \times r$): the **adjustment speeds**, how much each asset moves per
   step to close each gap. A negative entry means "this asset falls when the
   spread is too high".
-- r is the **cointegration rank**: how many independent stationary spreads
+- $r$ is the **cointegration rank**: how many independent stationary spreads
   exist. The Johansen test picks it.
 
-Pairs trading is the special case N = 2, r = 1: beta = [1, -hedge_ratio].
+Pairs trading is the special case $N = 2$, $r = 1$: $\beta = [1, -\text{hedge ratio}]$.
 
 Why the basic version isn't enough: Engle-Granger (regress A on B, test the
 residual) only finds one relation, depends on which asset you put on the left,
 and can't tell you that three assets share two relations.
 
-Prerequisites: notebook 02 (ADF and Johansen tests), 03 (pairs and hedge
+Prerequisites: lectures 02a and 02b (ADF and Johansen tests), 03 (pairs and hedge
 ratios), 04 (OU, half-life). You can skip this if you only trade pairs or a
-basket whose weights you already know (notebook 05 does that without a VECM).
+basket whose weights you already know (lecture 05 does that without a VECM).
 
 Further reading (refinements we deliberately left out):
 
 - Pope (1990) small-sample bias correction: in short samples the fitted
   adjustment speeds look faster than they really are. The original code
-  corrected alpha for this, then shrank each entry by its t-statistic.
+  corrected $\alpha$ for this, then shrank each entry by its t-statistic.
 - Screening pairs with ADF plus Benjamini-Hochberg first, then grouping the
   surviving pairs into connected clusters and fitting one VECM per cluster.
 - Picking `k_ar_diff` (extra lagged changes) by an information criterion with
@@ -70,7 +75,7 @@ def _check_price_panel(prices: pd.DataFrame, min_rows: int) -> None:
 
 
 def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, signif: float = 0.05) -> dict:
-    """Fit a VECM: find the hedge portfolios (cointegrating vectors) and how fast each asset corrects.
+    r"""Fit a VECM: find the hedge portfolios (cointegrating vectors) and how fast each asset corrects.
 
     Why you'd use it: give it a few related prices and it tells you how many
     stationary spreads exist among them (the rank), the weights of each spread
@@ -80,7 +85,7 @@ def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, 
         prices: DataFrame of prices, one column per asset (2 to 12), no NaNs.
             Log prices are fine too (then the spread is in percent-ish units).
         rank: how many cointegrating relations to fit. None = let the
-            Johansen trace test pick (stop at the first "rank <= r" it can't reject).
+            Johansen trace test pick (stop at the first "rank $\le r$" it can't reject).
         k_ar_diff: how many lagged price CHANGES to add to the model to soak
             up short-term momentum. 0 = none (the plain error-correction
             model, and what `error_correction_signal` uses).
@@ -90,13 +95,13 @@ def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, 
         A dict with:
 
             - `rank`: int, the number of relations.
-            - `hedge_portfolios`: DataFrame, assets x relations (beta).
+            - `hedge_portfolios`: DataFrame, assets $\times$ relations ($\beta$).
               statsmodels scales it so the first `rank` rows form an identity
               matrix: asset 1 has weight 1 in relation 1 and weight 0 in the
               others, asset 2 has weight 1 in relation 2, and so on.
-            - `adjustment_speeds`: DataFrame, assets x relations (alpha).
+            - `adjustment_speeds`: DataFrame, assets $\times$ relations ($\alpha$).
             - `constants`: Series, one long-run level per relation.
-            - `spreads`: DataFrame, rows x relations: beta.T @ prices + constant,
+            - `spreads`: DataFrame, rows $\times$ relations: $\beta^\top y_t + c$,
               the error-correction terms, which should look stationary.
 
         With rank 0 the DataFrames are empty: no relation was found.
@@ -130,7 +135,16 @@ def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, 
         # Johansen trace test. det_order=0 = allow a constant (prices don't sit
         # around 0). It tests "rank = 0", then "rank <= 1", ... and stops at
         # the first one it can't reject.
-        rank_test = select_coint_rank(price_values, det_order=0, k_ar_diff=k_ar_diff, method="trace", signif=signif)
+        #
+        # The rank test always gets at least 1 lagged change, even when the
+        # model itself is fitted with k_ar_diff = 0. With 0 lags, statsmodels
+        # compares today's price change with TODAY's price level, and the test
+        # needs YESTERDAY's level. That mismatch finds a relation in about 9%
+        # of pure random walks at the 5% level. With 1 lag it is about 7%.
+        rank_test_lags = max(k_ar_diff, 1)
+        rank_test = select_coint_rank(
+            price_values, det_order=0, k_ar_diff=rank_test_lags, method="trace", signif=signif
+        )
         rank = int(rank_test.rank)
     if not isinstance(rank, (int, np.integer)) or not 0 <= rank <= n_assets:
         raise ValueError(f"rank must be a whole number between 0 and the number of assets ({n_assets}), got {rank!r}")
@@ -164,7 +178,7 @@ def fit_vecm(prices: pd.DataFrame, rank: int | None = None, k_ar_diff: int = 0, 
 
 
 def error_correction_signal(prices: pd.DataFrame, rank: int = 1, window: int = 250) -> pd.DataFrame:
-    """The expected next-step price move of each asset, from a VECM refitted every day on a rolling window.
+    r"""The expected next-step price move of each asset, from a VECM refitted every day on a rolling window.
 
     Why you'd use it: this is the trading version of `fit_vecm`. Every day it
     refits on the last `window` rows only (no look-ahead), measures how far
@@ -172,12 +186,17 @@ def error_correction_signal(prices: pd.DataFrame, rank: int = 1, window: int = 2
     move by +0.3, asset 2 by -0.1, ...". Buy the ones expected to rise, sell
     the ones expected to fall.
 
-    For each day t, with alpha, beta, constant fitted on rows t - window + 1 .. t:
+    For each day $t$, with $\alpha$, $\beta$ and $c$ fitted on rows
+    $t - w + 1$ to $t$ ($w$ = `window`):
 
-        error_term_t    = beta.T @ prices_t + constant      (r numbers: how stretched each spread is)
-        expected_move_t = alpha @ error_term_t              (N numbers: one per asset)
+    $$
+    z_t = \beta^\top y_t + c, \qquad \widehat{\Delta y}_{t+1} = \alpha\, z_t
+    $$
 
-    The model has no lagged changes (k_ar_diff = 0), so this is the model's
+    The error term $z_t$ is $r$ numbers (how stretched each spread is); the
+    expected move $\widehat{\Delta y}_{t+1}$ is $N$ numbers (one per asset).
+
+    The model has no lagged changes (`k_ar_diff` = 0), so this is the model's
     whole one-step forecast, not just part of it.
 
     Args:

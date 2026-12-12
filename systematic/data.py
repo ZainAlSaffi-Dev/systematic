@@ -70,7 +70,7 @@ def load_order_book(path: str | Path, product: str, sep: str = ";") -> pd.DataFr
 
 
 def load_price_panel(path: str | Path) -> pd.DataFrame:
-    """Load a table of prices: one row per time step, one column per asset.
+    r"""Load a table of prices: one row per time step, one column per asset.
 
     Why you'd use it: most daily stat-arb data is just a big grid of prices.
     This reads it and makes sure everything is a float.
@@ -85,7 +85,7 @@ def load_price_panel(path: str | Path) -> pd.DataFrame:
     Note: Changing this for your data:
         If your file is a whitespace-separated grid with no header (like the
         raw Algothon `prices.txt`), use
-        `pd.read_csv(path, sep=r"\\s+", header=None)`. If it's assets-by-days
+        `pd.read_csv(path, sep=r"\s+", header=None)`. If it's assets-by-days
         instead of days-by-assets, add `.T` to flip it.
 
     Warning: When it breaks:
@@ -104,7 +104,13 @@ def load_price_panel(path: str | Path) -> pd.DataFrame:
 
 
 def random_walk(n_steps: int = 1000, start: float = 100.0, vol: float = 1.0, seed: int = 0) -> pd.Series:
-    """A random walk: each step is the last price plus random noise.
+    r"""A random walk: each step is the last price plus random noise.
+
+    $$
+    p_t = p_{t-1} + \varepsilon_t, \qquad \varepsilon_t \sim N(0, \sigma^2)
+    $$
+
+    where $\sigma$ is `vol`.
 
     Why you'd use it: this is the "no edge" case. A random walk has no average
     it comes back to, so a mean-reversion test *should fail* on it. If your test
@@ -139,7 +145,7 @@ def random_walk(n_steps: int = 1000, start: float = 100.0, vol: float = 1.0, see
 def ou_process(
     n_steps: int = 1000, half_life: float = 20.0, mean: float = 0.0, vol: float = 1.0, seed: int = 0
 ) -> pd.Series:
-    """An Ornstein-Uhlenbeck (OU) process: a series that keeps getting pulled back to its mean.
+    r"""An Ornstein-Uhlenbeck (OU) process: a series that keeps getting pulled back to its mean.
 
     Why you'd use it: this is what a good trading spread looks like. We know
     the true half-life, so we can check that our half-life estimate gets it back.
@@ -160,11 +166,17 @@ def ou_process(
 
     Note: Changing this for your data:
         This is the discrete version, which is the same as an AR(1)
-        (autoregressive of order 1: today = phi * yesterday + noise). Use it
-        as-is for tick or daily data.
+        (autoregressive of order 1):
+
+        $$
+        x_t - \mu = \phi\, (x_{t-1} - \mu) + \varepsilon_t, \qquad \phi = 0.5^{1/h}
+        $$
+
+        with $\mu$ = `mean`, $h$ = `half_life` and $\varepsilon_t$ a normal
+        shock with standard deviation `vol`. Use it as-is for tick or daily data.
 
     Warning: When it breaks:
-        `half_life` must be > 0. A huge half-life (say 10,000 with `n_steps=1000`)
+        `half_life` must be $> 0$. A huge half-life (say 10,000 with `n_steps=1000`)
         looks just like a random walk, and no test will tell them apart.
 
     Examples:
@@ -189,11 +201,11 @@ def ou_process(
 def cointegrated_pair(
     n_steps: int = 1000, hedge_ratio: float = 1.5, half_life: float = 20.0, seed: int = 0
 ) -> pd.DataFrame:
-    """Two prices that wander around but stay tied together. The classic pairs trade.
+    r"""Two prices that wander around but stay tied together. The classic pairs trade.
 
-    Why you'd use it: B is a random walk, and A = hedge_ratio * B + an OU spread.
-    So A and B are each non-stationary (they wander), but `A - hedge_ratio * B`
-    is stationary (it keeps coming back). That's exactly what **cointegration**
+    Why you'd use it: B is a random walk, and $A = \beta B + s$, where $s$ is an
+    OU spread and $\beta$ = `hedge_ratio`. So A and B are each non-stationary
+    (they wander), but $A - \beta B$ is stationary (it keeps coming back). That's exactly what **cointegration**
     means. Use this to check that a cointegration test finds the pair and that
     your hedge ratio estimate comes out close to `hedge_ratio`.
 
@@ -232,10 +244,10 @@ def etf_basket(
     mispricing_vol: float = 1.0,
     seed: int = 0,
 ) -> pd.DataFrame:
-    """An ETF (a basket) plus the stocks inside it, where the ETF sometimes drifts away from fair value.
+    r"""An ETF (a basket) plus the stocks inside it, where the ETF sometimes drifts away from fair value.
 
     Why you'd use it: the fair value of an ETF is the weighted sum of its
-    components. The ETF's market price wobbles around that fair value, and that
+    components, $\sum_i w_i P_i$ ($w_i$ units of component $i$, at price $P_i$). The ETF's market price wobbles around that fair value, and that
     wobble is what basket arbitrage trades. Here the wobble is an OU process
     with a known half-life, so you can check your strategy finds it.
 

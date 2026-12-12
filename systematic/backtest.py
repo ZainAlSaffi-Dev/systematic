@@ -38,7 +38,7 @@ def _as_frame(data: pd.Series | pd.DataFrame) -> pd.DataFrame:
 
 
 def _check_prices_and_positions(prices, positions) -> None:
-    """Shout early, in plain English, if the inputs can't be backtested."""
+    """Raise an error early if the inputs can't be backtested."""
     for name, data in (("prices", prices), ("positions", positions)):
         if not isinstance(data, (pd.Series, pd.DataFrame)):
             raise ValueError(f"{name} must be a pandas Series or DataFrame, got {type(data).__name__}")
@@ -72,7 +72,7 @@ def run_backtest(
     cost_bps: float = 0.0,
     max_position: float | None = None,
 ) -> pd.DataFrame:
-    """Replay target positions against prices and book the PnL, row by row.
+    r"""Replay target positions against prices and book the PnL, row by row.
 
     Why you'd use it: this is the function that tells you whether a strategy
     made money. It's short on purpose so you can check every line of the
@@ -80,17 +80,23 @@ def run_backtest(
 
     The rules (read these, they're the whole point):
 
-    1. **Decide at t, hold from t to t+1.** The position your strategy outputs
-       on row t is bought at row t's price and held until row t+1. So row t's
-       target earns the move from t to t+1, never the move that already happened.
+    1. **Decide at $t$, hold from $t$ to $t+1$.** The position your strategy outputs
+       on row $t$ is bought at row $t$'s price and held until row $t+1$. So row $t$'s
+       target earns the move from $t$ to $t+1$, never the move that already happened.
        In code that's a one-row `shift`.
     2. **Costs are paid on the row you trade**, at that row's price:
-       `|units traded| * price * cost_bps / 10,000`.
+       $|q_t - q_{t-1}| \cdot p_t \cdot c / 10\,000$, with $c$ = `cost_bps`.
     3. **You start flat** (zero units before the first row), so the first row
        pays to open the first position.
     4. **Nothing is closed at the end.** The last position is marked to market
        (valued at the last price), so its gain or loss is already in `equity`.
        Closing it would cost one more round of costs, which we don't charge.
+
+    Per asset, with $q_t$ the target units on row $t$ and $p_t$ the price:
+
+    $$
+    \text{pnl}_t = q_{t-1} (p_t - p_{t-1}) - |q_t - q_{t-1}| \, p_t \, \frac{c}{10\,000}
+    $$
 
     Args:
         prices: a Series (one asset) or DataFrame (one column per asset) of
@@ -101,25 +107,25 @@ def run_backtest(
             (1 bp = 0.01%). 10 = you lose 0.1% of every dollar you trade.
             Bigger = more realistic for small, illiquid or wide-spread assets.
         max_position: the most units you may hold of any one asset, long or
-            short. Targets beyond it are clipped (cut down) to +/- this.
+            short. Targets beyond it are clipped (cut down) to $\pm$ this.
             `None` = no limit.
 
     Returns:
         A DataFrame with the same index as `prices` and columns:
-        `gross_pnl` (PnL before costs), `cost`, `pnl` (= gross - cost),
+        `gross_pnl` (PnL before costs), `cost`, `pnl` ($= \text{gross} - \text{cost}$),
         `equity` (running total of `pnl`, starting from 0) and `turnover`
         (dollar value traded that row). For several assets each column is the
         total across assets. Use `per_asset_pnl` to see each asset on its own.
 
     Note: Changing this for your data:
         If your limit is in dollars instead of units (like the Algothon's
-        $10k per instrument), turn it into units first:
+        10,000 dollars per instrument), turn it into units first:
         `unit_limit = dollar_limit / prices` and clip with
         `positions.clip(-unit_limit, unit_limit)`. If you trade at bid/ask
         instead of the mid, put half the bid-ask spread into `cost_bps`.
 
     Warning: When it breaks:
-        It assumes you can trade any size at row t's price. With big size,
+        It assumes you can trade any size at row $t$'s price. With big size,
         thin books or tick data, that's optimistic: you move the price. Bump
         `cost_bps` up until a realistic fill model and this one agree.
 
@@ -213,7 +219,7 @@ def per_asset_pnl(
 
 
 def performance_metrics(pnl: pd.Series, periods_per_year: float = 252) -> dict:
-    """The handful of numbers everyone asks about: total, Sharpe, drawdown, hit rate.
+    r"""The handful of numbers everyone asks about: total, Sharpe, drawdown, hit rate.
 
     Why you'd use it: two strategies with the same total PnL can be very
     different to live with. These numbers say how bumpy the ride was.
@@ -224,13 +230,15 @@ def performance_metrics(pnl: pd.Series, periods_per_year: float = 252) -> dict:
     - `mean_pnl`: average PnL per row (per day for daily data).
     - `std_pnl`: standard deviation of PnL per row, i.e. how much a typical
       row's PnL wobbles around the average.
-    - `sharpe`: annualised Sharpe ratio, `mean / std * sqrt(periods_per_year)`.
-      The per-row ratio `mean / std` is "average gain per unit of wobble".
-      We multiply by the square root of the rows in a year because over N
-      independent rows the mean adds up N times but the std only grows like
-      sqrt(N), so the yearly ratio is sqrt(N) times the per-row one. Above
+    - `sharpe`: annualised Sharpe ratio, $\frac{\bar{x}}{s} \sqrt{N}$, where
+      $\bar{x}$ is `mean_pnl`, $s$ is `std_pnl` and $N$ is `periods_per_year`.
+      The per-row ratio $\bar{x} / s$ is "average gain per unit of wobble".
+      We multiply by the square root of the rows in a year because over $N$
+      independent rows the mean adds up $N$ times but the std only grows like
+      $\sqrt{N}$, so the yearly ratio is $\sqrt{N}$ times the per-row one. Above
       about 1 is decent, above 2 is suspiciously good for daily data.
     - `max_drawdown`: the biggest drop in equity from its highest point so far,
+      $\max_t \left( \max_{u \le t} E_u - E_t \right)$ with $E_t$ the equity,
       in money (a positive number). Equity starts at 0, so losing on day one
       counts as a drawdown too.
     - `hit_rate`: of the rows where PnL wasn't exactly zero, the fraction that
@@ -246,7 +254,7 @@ def performance_metrics(pnl: pd.Series, periods_per_year: float = 252) -> dict:
     Returns:
         A dict with keys `total_pnl`, `mean_pnl`, `std_pnl`, `sharpe`,
         `max_drawdown`, `hit_rate`, `n_periods`. `sharpe` is 0.0 when PnL
-        never changes (std = 0), e.g. a strategy that never trades.
+        never changes ($s = 0$), e.g. a strategy that never trades.
 
     Note: Changing this for your data:
         For tick data there's no natural "year". Set `periods_per_year` to the
@@ -254,7 +262,7 @@ def performance_metrics(pnl: pd.Series, periods_per_year: float = 252) -> dict:
 
     Warning: When it breaks:
         Sharpe assumes rows are roughly independent. If PnL is strongly
-        autocorrelated (today's PnL predicts tomorrow's), the sqrt scaling
+        autocorrelated (today's PnL predicts tomorrow's), the $\sqrt{N}$ scaling
         overstates it. Use `bootstrap_sharpe_ci` to see the real uncertainty.
 
     Examples:
@@ -341,7 +349,7 @@ def perfect_foresight_positions(
 
 
 def choose_block_length(series: pd.Series | np.ndarray) -> int:
-    """Pick a block length for the block bootstrap.
+    r"""Pick a block length for the block bootstrap.
 
     Why you'd use it: blocks that are too short break up the patterns in your
     data (see `block_bootstrap`), blocks that are too long give you too few
@@ -351,7 +359,7 @@ def choose_block_length(series: pd.Series | np.ndarray) -> int:
     looks at how far the autocorrelation of the series reaches (how many rows
     apart values are still related) and picks the length that makes the
     bootstrap's variance estimate most accurate. If `arch` isn't installed we
-    fall back to the rule of thumb `n ** (1/3)`, the rate the theory says
+    fall back to the rule of thumb $n^{1/3}$ ($n$ = number of rows), the rate the theory says
     block lengths should grow with sample size.
 
     Args:
@@ -537,7 +545,7 @@ def paired_bootstrap(
     confidence: float = 0.95,
     seed: int = 0,
 ) -> dict:
-    """Does strategy A REALLY beat strategy B, or did it just get luckier?
+    r"""Does strategy A REALLY beat strategy B, or did it just get luckier?
 
     Why you'd use it: two parameter sets run on the same days share most of
     their ups and downs (same market). Comparing their two separate confidence
@@ -549,7 +557,7 @@ def paired_bootstrap(
         pnl_a: PnL per row of strategy A.
         pnl_b: PnL per row of strategy B, same index as `pnl_a`.
         n_samples: number of bootstrap resamples.
-        block_length: rows per block. `None` = pick from the difference A - B.
+        block_length: rows per block. `None` = pick from the difference $A - B$.
         confidence: width of the interval for the difference (0.95 = 95%).
         seed: random seed.
 
@@ -566,7 +574,7 @@ def paired_bootstrap(
     Warning: When it breaks:
         `prob_a_beats_b` is not a p-value. Something like 0.97 or more is
         decent evidence. And if you compared A against 50 other parameter sets,
-        one of them beating B at 0.95 is expected by pure chance (see notebook 07).
+        one of them beating B at 0.95 is expected by pure chance (see lecture 07).
 
     Examples:
         >>> paired_bootstrap(result_fast["pnl"], result_slow["pnl"])["prob_a_beats_b"]
@@ -605,14 +613,14 @@ def monte_carlo_backtest(
     max_position: float | None = None,
     **strategy_params,
 ) -> pd.DataFrame:
-    """Rerun your strategy on lots of resampled price histories and collect the metrics.
+    r"""Rerun your strategy on lots of resampled price histories and collect the metrics.
 
     Why you'd use it: `bootstrap_sharpe_ci` reshuffles the PnL your strategy
     already made. This goes one step further: it reshuffles the PRICES, lets
     the strategy trade the new path from scratch, and scores it. If your real
     result sits far out in the right tail of these, you probably got a lucky path.
 
-    How a path is made: take the price changes (row t minus row t-1), block
+    How a path is made: take the price changes ($p_t - p_{t-1}$), block
     bootstrap them with the same blocks for every asset (so correlations
     survive), then add them back up from the real first price.
 
