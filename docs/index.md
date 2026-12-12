@@ -25,6 +25,7 @@ Use the search bar (top right) to jump to any function or concept.
 | Basket / ETF arbitrage, creation and redemption | Lecture 05 |
 | Backtesting, train/test, walk-forward, bootstrap | Lectures 06-07 |
 | ML models: which one for which problem | Lectures 08a-08b |
+| A full research walkthrough on a raw quote file, and the mistakes at each stage | Lectures 09 and 09b |
 | Advanced: PCA factors, VECM, overfitting stats, shrinkage, Kalman filter | Lectures A1-A5 |
 
 ## Install

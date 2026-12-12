@@ -80,6 +80,8 @@ nav:
       - 07 Validation: notebooks/07_validation.ipynb
       - 08a ML foundations and linear models: notebooks/08a_ml_foundations_and_linear_models.ipynb
       - 08b Nonlinear models, PCA and trading: notebooks/08b_nonlinear_models_pca_and_trading.ipynb
+      - 09 Case study, researching a pair: notebooks/09_case_study_pair_research.ipynb
+      - 09b Case study gotchas: notebooks/09b_case_study_gotchas.ipynb
   - Advanced lectures:
       - A1 PCA factor stat arb: notebooks/advanced/A1_pca_factor_stat_arb.ipynb
       - A2 VECM error correction: notebooks/advanced/A2_vecm_error_correction.ipynb
