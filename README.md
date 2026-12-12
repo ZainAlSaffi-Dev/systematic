@@ -29,6 +29,8 @@ If you use `uv`:
 uv venv && uv pip install -e ".[dev]"
 ```
 
+New to virtual environments, or working on a Linux machine over SSH? The [setup guide](docs/setup.md) goes through it step by step, with `venv` and with Miniconda, and shows how to open the lectures from a remote machine.
+
 ## Reading order
 
 | # | Lecture | What you get out of it |

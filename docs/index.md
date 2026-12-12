@@ -6,9 +6,10 @@ A reference library for building a **Delta-1 statistical arbitrage** project. It
 
 ## How to use this site
 
-1. **Read [How this library works](conventions.md) first.** It's short and explains how every function is set up.
-2. **Go through the lectures in order.** Each one starts from zero: the problem it solves, the maths built up one symbol at a time, a small example worked by hand, the code, a run on fake data with a known answer, a run on real data, and questions to check you followed it.
-3. **Use the API reference to look things up.** Every function shows its docstring *and its source code*. When you need something for your project, find it here and copy the body into your code.
+1. **Set up Python with the [setup guide](setup.md).** It creates a virtual environment on a Linux machine, with `venv` or with Miniconda, and opens the lectures. Skip it if the lectures already run for you.
+2. **Read [How this library works](conventions.md) next.** It's short and explains how every function is set up.
+3. **Go through the lectures in order.** Each one starts from zero: the problem it solves, the maths built up one symbol at a time, a small example worked by hand, the code, a run on fake data with a known answer, a run on real data, and questions to check you followed it.
+4. **Use the API reference to look things up.** Every function shows its docstring *and its source code*. When you need something for your project, find it here and copy the body into your code.
 
 Use the search bar (top right) to jump to any function or concept.
 
