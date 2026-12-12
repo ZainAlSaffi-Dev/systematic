@@ -7,10 +7,13 @@ from systematic import data, orderbook, signals
 
 
 def test_ou_half_life_is_planted():
-    # Regress the change on yesterday's level: dx = b * x_lag. Half-life = -ln2 / ln(1 + b).
-    x = data.ou_process(20_000, half_life=20, seed=1)
-    b = np.polyfit(x.shift(1).iloc[1:], x.diff().iloc[1:], 1)[0]
-    assert abs(-np.log(2) / np.log(1 + b) - 20) < 3
+    # Regress today's change on yesterday's level: change = slope * yesterday + noise.
+    # The fraction of a gap that survives one step is (1 + slope), so half-life = -ln(2) / ln(1 + slope).
+    spread = data.ou_process(20_000, half_life=20, seed=1)
+    yesterday = spread.shift(1).iloc[1:]
+    change = spread.diff().iloc[1:]
+    slope = np.polyfit(yesterday, change, 1)[0]
+    assert abs(-np.log(2) / np.log(1 + slope) - 20) < 3
 
 
 def test_cointegrated_pair_hedge_ratio():
@@ -20,8 +23,8 @@ def test_cointegrated_pair_hedge_ratio():
 
 
 def test_etf_basket_fair_value():
-    df = data.etf_basket(2000, {"X": 6, "Y": 3, "Z": 1}, seed=3)
-    mispricing = df["ETF"] - (6 * df["X"] + 3 * df["Y"] + df["Z"])
+    prices = data.etf_basket(2000, {"X": 6, "Y": 3, "Z": 1}, seed=3)
+    mispricing = prices["ETF"] - (6 * prices["X"] + 3 * prices["Y"] + prices["Z"])
     assert abs(mispricing.mean()) < 0.5
 
 
@@ -39,9 +42,9 @@ def test_orderbook_prices():
     assert list(orderbook.book_imbalance(book)) == [-0.5, 0.5]
     # Row 0 bid VWAP = (99*10 + 98*10)/20 = 98.5, ask = (101*30 + 102*10)/40 = 101.25.
     # Row 1: the NaN bid level is ignored, so bid VWAP = 99.
-    v = orderbook.vwap_mid(book)
-    assert np.isclose(v.iloc[0], (98.5 + 101.25) / 2)
-    assert np.isclose(v.iloc[1], (99.0 + (101 * 10 + 102 * 10) / 20) / 2)
+    vwap = orderbook.vwap_mid(book)
+    assert np.isclose(vwap.iloc[0], (98.5 + 101.25) / 2)
+    assert np.isclose(vwap.iloc[1], (99.0 + (101 * 10 + 102 * 10) / 20) / 2)
 
 
 def test_fake_book_round_trips_mid():
@@ -51,14 +54,14 @@ def test_fake_book_round_trips_mid():
 
 
 def test_zscore_uses_only_the_past():
-    x = data.random_walk(300, seed=5)
-    z_full = signals.zscore(x, 50)
+    prices = data.random_walk(300, seed=5)
+    z_original = signals.zscore(prices, 50)
     # Changing the future must not change today's z-score.
-    x_changed = x.copy()
-    x_changed.iloc[200:] += 1000
-    z_changed = signals.zscore(x_changed, 50)
-    pd.testing.assert_series_equal(z_full.iloc[:200], z_changed.iloc[:200])
-    assert z_full.iloc[:49].isna().all() and z_full.iloc[49:].notna().all()
+    prices_with_new_future = prices.copy()
+    prices_with_new_future.iloc[200:] += 1000
+    z_after_change = signals.zscore(prices_with_new_future, 50)
+    pd.testing.assert_series_equal(z_original.iloc[:200], z_after_change.iloc[:200])
+    assert z_original.iloc[:49].isna().all() and z_original.iloc[49:].notna().all()
 
 
 def test_sample_data_loads():

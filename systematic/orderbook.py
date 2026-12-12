@@ -149,16 +149,18 @@ def microprice(book: pd.DataFrame) -> pd.Series:
     Examples:
         >>> mp = microprice(book)
     """
-    bid, ask = book["bid_price_1"], book["ask_price_1"]
-    bid_vol, ask_vol = book["bid_volume_1"], book["ask_volume_1"]
-    # Big bid volume pulls the price towards the ask, and vice versa.
-    return (bid * ask_vol + ask * bid_vol) / (bid_vol + ask_vol)
+    bid_price, ask_price = book["bid_price_1"], book["ask_price_1"]
+    bid_volume, ask_volume = book["bid_volume_1"], book["ask_volume_1"]
+    # Each price is weighted by the volume on the OTHER side.
+    # So a big bid volume pulls the result towards the ask price, and vice versa.
+    return (bid_price * ask_volume + ask_price * bid_volume) / (bid_volume + ask_volume)
 
 
 def _level_numbers(book: pd.DataFrame, side: str) -> list[int]:
     """Which levels (1, 2, 3, ...) exist in the book for one side ("bid" or "ask")."""
     prefix = f"{side}_price_"
-    return sorted(int(c[len(prefix):]) for c in book.columns if c.startswith(prefix))
+    # A column called "bid_price_3" means level 3 exists, so strip the prefix and keep the number.
+    return sorted(int(column[len(prefix):]) for column in book.columns if column.startswith(prefix))
 
 
 def vwap_mid(book: pd.DataFrame) -> pd.Series:
@@ -188,8 +190,9 @@ def vwap_mid(book: pd.DataFrame) -> pd.Series:
     side_vwaps = []
     for side in ("bid", "ask"):
         levels = _level_numbers(book, side)
-        prices = book[[f"{side}_price_{i}" for i in levels]].to_numpy()
-        volumes = book[[f"{side}_volume_{i}" for i in levels]].to_numpy()
+        # Grab every level's prices and volumes as 2D arrays: one row per timestamp, one column per level.
+        prices = book[[f"{side}_price_{level}" for level in levels]].to_numpy()
+        volumes = book[[f"{side}_volume_{level}" for level in levels]].to_numpy()
         # Empty levels are NaN. Treat their volume as 0 so they don't count.
         volumes = np.where(np.isnan(prices), 0.0, np.nan_to_num(volumes))
         prices = np.nan_to_num(prices)
@@ -225,8 +228,9 @@ def book_imbalance(book: pd.DataFrame, levels: int = 1) -> pd.Series:
     Examples:
         >>> imb = book_imbalance(book, levels=3)
     """
-    bid_vol = sum(book[f"bid_volume_{i}"].fillna(0) for i in range(1, levels + 1))
-    ask_vol = sum(book[f"ask_volume_{i}"].fillna(0) for i in range(1, levels + 1))
-    total = bid_vol + ask_vol
-    # Where both sides are empty we can't say anything, so leave it NaN.
-    return ((bid_vol - ask_vol) / total.where(total > 0)).rename("imbalance")
+    # Add up the volume over the top `levels` levels on each side. Empty levels count as 0.
+    bid_volume = sum(book[f"bid_volume_{level}"].fillna(0) for level in range(1, levels + 1))
+    ask_volume = sum(book[f"ask_volume_{level}"].fillna(0) for level in range(1, levels + 1))
+    total_volume = bid_volume + ask_volume
+    # Where both sides are empty we can't say anything, so .where() turns those rows into NaN.
+    return ((bid_volume - ask_volume) / total_volume.where(total_volume > 0)).rename("imbalance")

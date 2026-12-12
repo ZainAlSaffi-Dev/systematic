@@ -51,6 +51,34 @@ walk_forward_splits(n, train_len, test_len, embargo=0, expanding=False) -> list[
 # every test returns a dict with at least {"stat", "p_value", "verdict"}
 ```
 
+## Variable names
+
+Name things after what they *are*, in plain English. You should be able to read a line out loud and have it make sense.
+
+| Don't | Do |
+|---|---|
+| `x`, `y`, `df2`, `tmp` | `spread`, `hedged_returns`, `train_prices`, `fair_value` |
+| `b`, `a` | `price_b`, `price_a` (or the asset's name) |
+| `w` | `basket_weights` |
+| `n`, `k` (when it means something) | `n_days`, `window_length`, `n_factors` |
+| `i`, `j` (for something other than a plain loop counter) | `level`, `day_index`, `asset_name` |
+
+Short maths letters are fine **only** where the maths itself uses them and the name would be more confusing spelled out. In that case:
+
+1. Write the formula in a comment.
+2. Say what every symbol means in words.
+3. Name the code variable after the meaning, and mention the symbol.
+
+```python
+# The OU model in discrete time:  spread_today = mean + phi * (spread_yesterday - mean) + noise
+#   phi  = how much of yesterday's gap from the mean survives to today (between 0 and 1)
+#   mean = the level the spread keeps getting pulled back to
+# Half-life = how many steps until half of a gap is gone:  phi ** half_life = 0.5
+persistence = 0.5 ** (1.0 / half_life)   # this is "phi" in the formula above
+```
+
+In notebooks, put the formula in LaTeX (`$\phi^{h} = 0.5$`) and right underneath it a sentence for every symbol. A formula with an unexplained symbol is a formula nobody reads.
+
 ## Docstrings
 
 Every public function has the same sections, in this order:

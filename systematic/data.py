@@ -50,7 +50,7 @@ def load_order_book(path: str | Path, product: str, sep: str = ";") -> pd.DataFr
 
     Note: Changing this for your data:
         If your file names the columns differently (say `bid1`, `bidsize1`),
-        rename them here with `df.rename(columns={...})` so they match
+        rename them here with `all_rows.rename(columns={...})` so they match
         `bid_price_1`, `bid_volume_1`. Then nothing else needs to change.
 
     Warning: When it breaks:
@@ -61,12 +61,12 @@ def load_order_book(path: str | Path, product: str, sep: str = ";") -> pd.DataFr
     Examples:
         >>> book = load_order_book(SAMPLE_DIR / "prosperity_basket_day.csv", "CROISSANTS")
     """
-    df = pd.read_csv(path, sep=sep)
+    all_rows = pd.read_csv(path, sep=sep)
     # Keep only the rows for the product we asked for.
-    df = df[df["product"] == product]
-    # Keep only the order book columns (bid_*, ask_*), drop things like profit_and_loss.
-    book_cols = [c for c in df.columns if c.startswith(("bid_", "ask_"))]
-    return df.set_index("timestamp")[book_cols].astype(float)
+    product_rows = all_rows[all_rows["product"] == product]
+    # Keep only the order book columns (bid_*, ask_*), and drop things like profit_and_loss.
+    book_columns = [column for column in product_rows.columns if column.startswith(("bid_", "ask_"))]
+    return product_rows.set_index("timestamp")[book_columns].astype(float)
 
 
 def load_price_panel(path: str | Path) -> pd.DataFrame:
@@ -103,7 +103,7 @@ def load_price_panel(path: str | Path) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 
-def random_walk(n: int = 1000, start: float = 100.0, vol: float = 1.0, seed: int = 0) -> pd.Series:
+def random_walk(n_steps: int = 1000, start: float = 100.0, vol: float = 1.0, seed: int = 0) -> pd.Series:
     """A random walk: each step is the last price plus random noise.
 
     Why you'd use it: this is the "no edge" case. A random walk has no average
@@ -111,13 +111,13 @@ def random_walk(n: int = 1000, start: float = 100.0, vol: float = 1.0, seed: int
     says a random walk is mean-reverting, the test is wrong.
 
     Args:
-        n: number of time steps.
+        n_steps: number of time steps.
         start: the first price.
         vol: the standard deviation of each step. Bigger = jumpier.
         seed: random seed, for reproducibility.
 
     Returns:
-        A pandas Series of length `n`, indexed 0..n-1.
+        A pandas Series of length `n_steps`, indexed 0..n_steps-1.
 
     Note: Changing this for your data:
         Real prices can't go negative. If that matters, simulate log prices
@@ -129,15 +129,15 @@ def random_walk(n: int = 1000, start: float = 100.0, vol: float = 1.0, seed: int
     Examples:
         >>> rw = random_walk(500, seed=1)
     """
-    rng = np.random.default_rng(seed)
-    # Cumulative sum of random steps = a random walk.
-    steps = rng.normal(0.0, vol, size=n)
-    steps[0] = 0.0  # so the first value is exactly `start`
-    return pd.Series(start + np.cumsum(steps), name="random_walk")
+    random_generator = np.random.default_rng(seed)
+    # Each step is a random normal number. Adding them up (a cumulative sum) gives a random walk.
+    price_changes = random_generator.normal(0.0, vol, size=n_steps)
+    price_changes[0] = 0.0  # so the first price is exactly `start`
+    return pd.Series(start + np.cumsum(price_changes), name="random_walk")
 
 
 def ou_process(
-    n: int = 1000, half_life: float = 20.0, mean: float = 0.0, vol: float = 1.0, seed: int = 0
+    n_steps: int = 1000, half_life: float = 20.0, mean: float = 0.0, vol: float = 1.0, seed: int = 0
 ) -> pd.Series:
     """An Ornstein-Uhlenbeck (OU) process: a series that keeps getting pulled back to its mean.
 
@@ -149,14 +149,14 @@ def ou_process(
     average it's 5 above in 20 steps.
 
     Args:
-        n: number of time steps.
+        n_steps: number of time steps.
         half_life: steps to close half the gap to the mean. Smaller = snaps back faster.
         mean: the level the series keeps returning to.
         vol: the standard deviation of the random shock each step.
         seed: random seed.
 
     Returns:
-        A pandas Series of length `n`, starting at `mean`.
+        A pandas Series of length `n_steps`, starting at `mean`.
 
     Note: Changing this for your data:
         This is the discrete version, which is the same as an AR(1)
@@ -164,27 +164,30 @@ def ou_process(
         as-is for tick or daily data.
 
     Warning: When it breaks:
-        `half_life` must be > 0. A huge half-life (say 10,000 on 1,000 steps)
+        `half_life` must be > 0. A huge half-life (say 10,000 with `n_steps=1000`)
         looks just like a random walk, and no test will tell them apart.
 
     Examples:
         >>> spread = ou_process(2000, half_life=20, seed=1)
     """
-    rng = np.random.default_rng(seed)
-    # phi is how much of yesterday's gap survives to today.
-    # Half-life h means phi**h = 0.5, so phi = 0.5 ** (1 / h).
-    phi = 0.5 ** (1.0 / half_life)
-    x = np.empty(n)
-    x[0] = mean
-    shocks = rng.normal(0.0, vol, size=n)
-    for t in range(1, n):
-        # Keep phi of yesterday's gap from the mean, then add a random shock.
-        x[t] = mean + phi * (x[t - 1] - mean) + shocks[t]
-    return pd.Series(x, name="ou")
+    random_generator = np.random.default_rng(seed)
+    # The model:  value_today = mean + phi * (value_yesterday - mean) + shock
+    #   phi   = how much of yesterday's gap from the mean survives to today (0 to 1)
+    #   shock = a random normal number with standard deviation `vol`
+    # A half-life of h steps means phi ** h = 0.5 (half the gap is left), so phi = 0.5 ** (1 / h).
+    persistence = 0.5 ** (1.0 / half_life)  # this is "phi"
+    values = np.empty(n_steps)
+    values[0] = mean
+    shocks = random_generator.normal(0.0, vol, size=n_steps)
+    for step in range(1, n_steps):
+        gap_yesterday = values[step - 1] - mean
+        # Keep `persistence` of yesterday's gap, then add today's random shock.
+        values[step] = mean + persistence * gap_yesterday + shocks[step]
+    return pd.Series(values, name="ou")
 
 
 def cointegrated_pair(
-    n: int = 1000, hedge_ratio: float = 1.5, half_life: float = 20.0, seed: int = 0
+    n_steps: int = 1000, hedge_ratio: float = 1.5, half_life: float = 20.0, seed: int = 0
 ) -> pd.DataFrame:
     """Two prices that wander around but stay tied together. The classic pairs trade.
 
@@ -195,34 +198,35 @@ def cointegrated_pair(
     your hedge ratio estimate comes out close to `hedge_ratio`.
 
     Args:
-        n: number of time steps.
+        n_steps: number of time steps.
         hedge_ratio: the true units of B per unit of A.
         half_life: half-life of the spread between them.
         seed: random seed.
 
     Returns:
-        A DataFrame with columns `A` and `B`, indexed 0..n-1.
+        A DataFrame with columns `A` and `B`, indexed 0..n_steps-1.
 
     Note: Changing this for your data:
         To fake an ETF against one big holding, set `hedge_ratio` to that
         holding's weight.
 
     Warning: When it breaks:
-        With a long half-life and a short `n` the spread barely reverts in
+        With a long half-life and a short `n_steps` the spread barely reverts in
         the sample, and tests will (correctly) struggle to find it.
 
     Examples:
         >>> pair = cointegrated_pair(1000, hedge_ratio=1.5, seed=2)
     """
-    # Use different seeds for the two pieces so they're independent.
-    b = random_walk(n, start=100.0, vol=1.0, seed=seed)
-    spread = ou_process(n, half_life=half_life, vol=1.0, seed=seed + 1)
-    a = hedge_ratio * b + spread
-    return pd.DataFrame({"A": a.to_numpy(), "B": b.to_numpy()})
+    # Use different seeds for the two pieces so they're independent of each other.
+    price_b = random_walk(n_steps, start=100.0, vol=1.0, seed=seed)
+    spread = ou_process(n_steps, half_life=half_life, vol=1.0, seed=seed + 1)
+    # A follows B exactly (times the hedge ratio), plus a mean-reverting gap.
+    price_a = hedge_ratio * price_b + spread
+    return pd.DataFrame({"A": price_a.to_numpy(), "B": price_b.to_numpy()})
 
 
 def etf_basket(
-    n: int = 1000,
+    n_steps: int = 1000,
     weights: dict[str, float] | None = None,
     half_life: float = 10.0,
     mispricing_vol: float = 1.0,
@@ -236,7 +240,7 @@ def etf_basket(
     with a known half-life, so you can check your strategy finds it.
 
     Args:
-        n: number of time steps.
+        n_steps: number of time steps.
         weights: units of each component in one ETF, e.g. {"X": 6, "Y": 3, "Z": 1}.
             Defaults to that example.
         half_life: how fast the ETF snaps back to fair value.
@@ -256,20 +260,21 @@ def etf_basket(
         mispricing mean of exactly 0.
 
     Examples:
-        >>> df = etf_basket(1000, {"X": 6, "Y": 3, "Z": 1}, seed=3)
+        >>> prices = etf_basket(1000, {"X": 6, "Y": 3, "Z": 1}, seed=3)
     """
     if weights is None:
         weights = {"X": 6.0, "Y": 3.0, "Z": 1.0}
-    out = {}
-    for i, name in enumerate(weights):
-        # Each component is its own random walk, with a different seed.
-        out[name] = random_walk(n, start=100.0, vol=1.0, seed=seed + 10 + i).to_numpy()
-    df = pd.DataFrame(out)
-    # Fair value = sum of (units * price) over the components.
-    fair_value = sum(w * df[name] for name, w in weights.items())
-    mispricing = ou_process(n, half_life=half_life, vol=mispricing_vol, seed=seed)
-    df["ETF"] = fair_value + mispricing.to_numpy()
-    return df
+    component_prices = {}
+    for component_number, component_name in enumerate(weights):
+        # Each component is its own random walk, with a different seed so they move independently.
+        walk = random_walk(n_steps, start=100.0, vol=1.0, seed=seed + 10 + component_number)
+        component_prices[component_name] = walk.to_numpy()
+    prices = pd.DataFrame(component_prices)
+    # Fair value = sum over components of (units held in one ETF * that component's price).
+    fair_value = sum(units * prices[component_name] for component_name, units in weights.items())
+    mispricing = ou_process(n_steps, half_life=half_life, vol=mispricing_vol, seed=seed)
+    prices["ETF"] = fair_value + mispricing.to_numpy()
+    return prices
 
 
 def fake_order_book(
@@ -302,13 +307,13 @@ def fake_order_book(
     Examples:
         >>> book = fake_order_book(random_walk(100), levels=3)
     """
-    rng = np.random.default_rng(seed)
-    cols = {}
-    for lvl in range(1, levels + 1):
-        # Level 1 is the best price. Each deeper level is one tick further away.
-        offset = half_spread + (lvl - 1) * tick
-        cols[f"bid_price_{lvl}"] = mid - offset
-        cols[f"bid_volume_{lvl}"] = rng.integers(1, 30, size=len(mid)).astype(float)
-        cols[f"ask_price_{lvl}"] = mid + offset
-        cols[f"ask_volume_{lvl}"] = rng.integers(1, 30, size=len(mid)).astype(float)
-    return pd.DataFrame(cols, index=mid.index)
+    random_generator = np.random.default_rng(seed)
+    book_columns = {}
+    for level in range(1, levels + 1):
+        # Level 1 is the best price. Each deeper level is one tick further from the mid.
+        distance_from_mid = half_spread + (level - 1) * tick
+        book_columns[f"bid_price_{level}"] = mid - distance_from_mid
+        book_columns[f"bid_volume_{level}"] = random_generator.integers(1, 30, size=len(mid)).astype(float)
+        book_columns[f"ask_price_{level}"] = mid + distance_from_mid
+        book_columns[f"ask_volume_{level}"] = random_generator.integers(1, 30, size=len(mid)).astype(float)
+    return pd.DataFrame(book_columns, index=mid.index)
