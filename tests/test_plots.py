@@ -17,7 +17,8 @@ from scipy import stats as scipy_stats
 
 from systematic import data, plots
 
-PANELS = {"over time", "numbers", "histogram", "qq", "rolling", "acf", "pacf", "acf of squares"}
+MOMENTS = ["mean", "standard deviation", "skew", "excess kurtosis"]
+PANELS = {"over time", "numbers", "histogram", "qq", "acf", "pacf", "acf of squares"} | {f"rolling {moment}" for moment in MOMENTS}
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +46,17 @@ def test_summary_numbers_match_an_independent_calculation():
     assert summary["ADF p-value"] < 0.01
     assert panel_names() == PANELS
     assert plt.gcf().get_suptitle().startswith("noise: 2,000 values")
+    # Each of the four moments has a panel over time: a rolling line and a dashed line at the whole-sample value.
+    panels = {panel.get_label(): panel for panel in plt.gcf().axes}
+    rolling_values = {"mean": values.rolling(50).mean(), "standard deviation": values.rolling(50).std(),
+                      "skew": values.rolling(50).skew(), "excess kurtosis": values.rolling(50).kurt()}
+    for moment in MOMENTS:
+        rolling_line, whole_sample_line = panels[f"rolling {moment}"].get_lines()
+        np.testing.assert_allclose(rolling_line.get_ydata(), rolling_values[moment].to_numpy())
+        assert whole_sample_line.get_ydata()[0] == pytest.approx(summary[moment])
+    # The histogram marks the mean and one standard deviation either side of it.
+    marked = sorted(line.get_xdata()[0] for line in panels["histogram"].get_lines() if line.get_linestyle() in ("-", ":") and len(line.get_xdata()) == 2)
+    assert marked == pytest.approx([values.mean() - values.std(), values.mean(), values.mean() + values.std()])
 
 
 def test_fat_tails_and_memory_show_up_in_the_numbers():

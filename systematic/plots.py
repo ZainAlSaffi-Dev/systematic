@@ -5,11 +5,12 @@ it. `plot_series_summary` draws the charts a researcher would otherwise draw
 one at a time, on one page, and gives back the numbers it shows:
 
 1. **The series over time**, so you can see jumps, gaps and trends.
-2. **Its distribution**: a histogram with two fitted curves and a Q-Q plot,
-   plus the four **moments** (mean, standard deviation, skew, kurtosis).
-3. **Its memory**: the ACF and the PACF (lecture 02d).
-4. **Its volatility over time**: a rolling standard deviation and the ACF of
-   the squared values.
+2. **Its distribution**: a histogram with two fitted curves and a Q-Q plot.
+3. **Its four moments** (mean, standard deviation, skew, kurtosis): marked
+   on the histogram for the whole sample, and drawn over time, one panel
+   each, so you can see whether they hold still.
+4. **Its memory**: the ACF and the PACF (lecture 02d), and the ACF of the
+   squared values for the memory of the size of the moves.
 
 The charts are matplotlib images, the kind the lectures draw. The charts of
 `systematic.backtest` are plotly charts that respond to the mouse. This
@@ -43,18 +44,25 @@ def plot_series_summary(
     whether its volatility changes, so you know which tests and models are
     worth running next.
 
-    The page has nine panels:
+    The page has four rows of panels:
 
     - **The series over time** (the price too, if `from_prices=True`).
     - **Summary numbers**: the table this function returns.
     - **Histogram** with a fitted normal curve and a fitted Student t curve.
       The Student t has one extra number, its degrees of freedom, that sets
       how fat the tails are. If the t curve follows the bars and the normal
-      curve does not, the series has fat tails.
+      curve does not, the series has fat tails. The mean and one standard
+      deviation either side of it are drawn as vertical lines, and the skew
+      and the excess kurtosis are in the title: the four moments of the
+      whole sample.
     - **Q-Q plot**: the sorted values against the values a normal
       distribution would give. Dots on the line = normal. Dots that bend
       away at both ends = fat tails.
-    - **Rolling standard deviation**: is the size of the moves steady?
+    - **The four moments over time**: the mean, the standard deviation, the
+      skew and the excess kurtosis of the last `window` rows, one panel
+      each. The dashed line is the whole-sample value. A moment that stays
+      near its dashed line is steady. One that drifts away for long
+      stretches means the distribution is changing.
     - **ACF and PACF**: is there memory from one row to the next?
     - **ACF of the squared values**: bars outside the band mean big moves
       follow big moves (volatility clustering).
@@ -65,7 +73,7 @@ def plot_series_summary(
         from_prices: set to True if `series` is a price. The price is drawn
             in its own panel and everything else describes its log returns.
         lags: how many lags the ACF and PACF panels show.
-        window: how many rows the rolling standard deviation looks back over.
+        window: how many rows each of the four moments over time looks back over.
         bins: how many bars the histogram has.
         title: the heading of the page. None = the name of the Series.
 
@@ -87,7 +95,9 @@ def plot_series_summary(
 
     Warning: When it breaks:
         The histogram, the moments and the ACF mean nothing on a raw price,
-        because a price has no fixed mean. A price that moves in whole
+        because a price has no fixed mean. The skew and the kurtosis of 50
+        rows are noisy, and one large value moves them until it leaves the
+        window: raise `window` before reading much into them. A price that moves in whole
         ticks gives changes that sit on a few numbers, and neither fitted
         curve describes them: read the bars. On a short series `lags` and
         `window` are cut down to fit. On 100,000 rows the call takes about
@@ -136,13 +146,19 @@ def plot_series_summary(
     }})
 
     # Above about 100 degrees of freedom a Student t is the same curve as a normal, and the fitted number is not meaningful.
-    t_freedom_text = f"{t_freedom:.1f}" if t_freedom < 100 else "over 100 (same as a normal)"
+    t_freedom_text = f"{t_freedom:.1f}" if t_freedom < 100 else "over 100"
 
-    # --- The page: 3 rows of 3 panels, named so each one is easy to find ----
-    top_row = ["price", "over time", "numbers"] if from_prices else ["over time", "over time", "numbers"]
+    # --- The page: 4 rows of named panels -----------------------------------
+    # The grid is 12 columns wide. A name repeated 4 times is a panel 4 columns wide, so rows of 2, 3 and 4 panels all fit.
+    moment_names = ["mean", "standard deviation", "skew", "excess kurtosis"]
     figure, panels = plt.subplot_mosaic(
-        [top_row, ["histogram", "qq", "rolling"], ["acf", "pacf", "acf of squares"]],
-        figsize=(15, 11), layout="constrained",
+        [
+            (["price"] * 4 if from_prices else ["over time"] * 4) + ["over time"] * 4 + ["numbers"] * 4,
+            ["histogram"] * 6 + ["qq"] * 6,
+            [f"rolling {moment}" for moment in moment_names for _ in range(3)],
+            ["acf"] * 4 + ["pacf"] * 4 + ["acf of squares"] * 4,
+        ],
+        figsize=(15, 15), layout="constrained",
     )
     figure.suptitle(f"{name}: {len(values):,} {values_label}", fontsize=14)
 
@@ -157,7 +173,8 @@ def plot_series_summary(
     shown["Student t degrees of freedom"] = t_freedom_text
     panels["numbers"].axis("off")
     # bbox=[0, 0, 1, 1] makes the table fill its panel exactly, so it can't run into the title.
-    table = panels["numbers"].table(cellText=list(shown.items()), cellLoc="left", edges="horizontal", bbox=[0, 0, 1, 1])
+    table = panels["numbers"].table(cellText=list(shown.items()), cellLoc="left", edges="horizontal", bbox=[0, 0, 1, 1],
+                                    colWidths=[0.62, 0.38])       # the labels are longer than the numbers
     table.auto_set_font_size(False)
     table.set_fontsize(10)
     panels["numbers"].set_title("Summary numbers")
@@ -168,17 +185,29 @@ def plot_series_summary(
     panels["histogram"].plot(grid, stats.norm.pdf(grid, values.mean(), values.std()), label="fitted normal")
     panels["histogram"].plot(grid, stats.t.pdf(grid, t_freedom, t_centre, t_width), linestyle="--",
                              label=f"fitted Student t, degrees of freedom {t_freedom_text}")
-    panels["histogram"].set_title("Histogram and fitted distributions")
+    # The first two moments as lines on the bars: the mean, and one standard deviation either side of it.
+    panels["histogram"].axvline(values.mean(), color="black", linewidth=1, label="mean")
+    for side in (-1, 1):
+        panels["histogram"].axvline(values.mean() + side * values.std(), color="black", linestyle=":", linewidth=1,
+                                    label="1 standard deviation either side" if side == 1 else None)
+    # The third and fourth moments describe the shape, so they go in the title.
+    panels["histogram"].set_title(
+        f"Histogram and fitted distributions (skew {normality['skew']:.2f}, excess kurtosis {normality['excess_kurtosis']:.2f})")
     panels["histogram"].legend(fontsize=8)
 
     # Q-Q plot: probplot sorts the values and draws them against what a normal distribution would give.
     stats.probplot(values, dist="norm", plot=panels["qq"])
     panels["qq"].set(title="Q-Q plot against a normal", xlabel="what a normal would give", ylabel=f"sorted {values_label}")
 
-    values.rolling(window).std().plot(ax=panels["rolling"], title=f"Standard deviation over the last {window} rows", linewidth=0.8)
-    panels["rolling"].axhline(values.std(), color="black", linestyle="--", linewidth=0.8)       # the whole-sample value
+    # The four moments over time: each one computed on the last `window` rows. pandas' kurt() is already the excess kurtosis.
+    last_rows = values.rolling(window)
+    moments_over_time = [last_rows.mean(), last_rows.std(), last_rows.skew(), last_rows.kurt()]
+    for moment, over_time in zip(moment_names, moments_over_time):
+        panel = panels[f"rolling {moment}"]
+        over_time.plot(ax=panel, title=f"{moment.capitalize()} of the last {window} rows", linewidth=0.8)
+        panel.axhline(summary.loc[moment, "value"], color="black", linestyle="--", linewidth=0.8)   # the whole-sample value
 
-    for panel_name in ("price", "over time", "rolling"):
+    for panel_name in ["price", "over time"] + [f"rolling {moment}" for moment in moment_names]:
         if panel_name in panels:
             panels[panel_name].tick_params(axis="x", labelrotation=30)      # long timestamps would run into each other
 
