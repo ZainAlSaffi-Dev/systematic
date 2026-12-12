@@ -46,7 +46,7 @@ uv venv && uv pip install -e ".[dev]"
 | 07 | Validation | Train/test, walk-forward, and why in-sample results lie |
 | 08a | ML foundations and linear models | Features, targets, leakage, linear / ridge / lasso / logistic |
 | 08b | Nonlinear models, PCA and trading | Trees, forests, boosting, SVMs, PCA, predictions to positions |
-| 09 | Case study: researching a pair | A raw quote file taken from first look to a written conclusion, with a spread analyzer |
+| 09 | Case study: researching a pair | One complete study of a raw quote file, from first look to a model, a backtest and a conclusion, with the reasoning after each step |
 | 09b | Case study gotchas | The mistake at each stage of lecture 09, reproduced with its size |
 | A1-A5 | Advanced | PCA factors, VECM, overfitting stats, shrinkage, Kalman filter |
 

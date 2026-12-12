@@ -31,9 +31,9 @@ Best bid and ask quotes for two related assets, called `OAK` and `ELM` here. The
 | File | Rows | What it holds |
 |---|---|---|
 | `pair_quotes_10s.csv` | 9,010 | Five consecutive days, one row every 10 seconds, with quote sizes |
-| `pair_quotes_5min.csv` | 25,383 | About 13.5 months, the quote at every 5-minute mark, prices only |
+| `pair_quotes_5min.csv` | 25,383 | About 13.5 months, the quote at every 5-minute mark, with quote sizes |
 
-Columns: `Time`, then for each asset `OAK_BID`, `OAK_ASK` (best bid and ask price) and, in the 10-second file, `OAK_BID_VOL`, `OAK_ASK_VOL` (the sizes quoted at those prices). The same four columns exist for `ELM`.
+Columns: `Time`, then for each asset `OAK_BID`, `OAK_ASK` (best bid and ask price) and `OAK_BID_VOL`, `OAK_ASK_VOL` (the sizes quoted at those prices). The same four columns exist for `ELM`.
 
 Things the file does that a clean synthetic series does not:
 
@@ -42,4 +42,4 @@ Things the file does that a clean synthetic series does not:
 - On 2023-11-15 from 12:30 to 12:59 the bid equals the ask for both assets (a locked quote), 174 rows in the 10-second file.
 - The two prices have a correlation of 0.98, and whether they are cointegrated is a borderline call that changes with the bar length and with whether the frozen rows are removed.
 
-Load either file with `pd.read_csv(path, parse_dates=["Time"], index_col="Time")`. Lecture 00b (section 10) reads the 10-second file in chunks, and lecture 09 uses both for a full research walkthrough.
+Load either file with `pd.read_csv(path, parse_dates=["Time"], index_col="Time")`. Lecture 00b (section 10) reads the 10-second file in chunks, and lecture 09 uses both for a full study, from the first look at the rows to a backtest at the quotes.
