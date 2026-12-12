@@ -37,11 +37,14 @@ The positions at row `t` can only use data from rows `0..t`. The backtester then
 Later modules are built against these signatures, so don't change them:
 
 ```python
-# backtest.py
+# backtest/ (a folder of small files; every function is importable from systematic.backtest)
 run_backtest(prices, positions, cost_bps=0.0, max_position=None) -> pd.DataFrame
 #   columns: gross_pnl, cost, pnl, equity, turnover. Positions are shifted by 1 inside.
 performance_metrics(pnl, periods_per_year=252) -> dict
 #   total_pnl, sharpe, max_drawdown, hit_rate, ...
+run_full_backtest(prices, positions, signals=None, cost_bps=0.0, max_position=None, periods_per_year=252) -> dict
+#   result, metrics, sharpe_interval, trades, round_trips, asset_pnl, log, prices, positions, signals, settings
+save_dashboard(report, path="backtest.html") -> Path   # the report dict as one interactive web page
 
 # validation.py
 train_test_split_time(data, train_frac=0.7) -> (train, test)   # never shuffles
