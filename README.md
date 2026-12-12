@@ -39,7 +39,7 @@ uv venv && uv pip install -e ".[dev]"
 | 02a | Hypothesis tests and stationarity | What a p-value is, then ADF and KPSS |
 | 02b | Cointegration | Engle-Granger and Johansen, built up step by step |
 | 02c | Diagnostics and multiple testing | Hurst, variance ratio, and why 5% of your tests pass by luck |
-| 02d | ACF, PACF and ARIMA | The memory of a series lag by lag, and the models built from it |
+| 02d | ACF, PACF and ARIMA | The memory of a series lag by lag, the models built from it, and the Granger test for a lead between two series |
 | 03 | Pairs + Bollinger bands | The basic stat-arb trade from start to finish |
 | 04 | Ornstein-Uhlenbeck | A proper model of the spread, and where to put the bands |
 | 05 | Basket / ETF arbitrage | Trading a basket against its components |

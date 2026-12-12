@@ -141,6 +141,48 @@ def test_ljung_box_finds_autocorrelation_only_when_planted():
     assert st.ljung_box_test(autocorrelated, lags=10)["rejects_null"]
 
 
+def lead_lag_pair(n_rows, weight, seed=0):
+    """Two noise series where each target value also gets `weight` times the driver's value one row earlier."""
+    generator = np.random.default_rng(seed)
+    driver = generator.normal(size=n_rows)
+    target = generator.normal(size=n_rows)
+    target[1:] += weight * driver[:-1]
+    return pd.Series(target), pd.Series(driver)
+
+
+def test_granger_finds_a_planted_lead_in_one_direction_only():
+    target, driver = lead_lag_pair(1000, weight=0.3)
+    driver_leads, target_leads = st.granger_causality_test(target, driver), st.granger_causality_test(driver, target)
+    assert driver_leads["rejects_null"] and not target_leads["rejects_null"]
+    assert {"stat", "p_value", "verdict"} <= driver_leads.keys() and len(driver_leads["verdict"]) > 20
+    # Planted: the driver adds variance 0.3 ** 2 = 0.09 to a target of variance 1.09, a share of 0.083.
+    assert driver_leads["extra_r_squared"] == pytest.approx(0.083, abs=0.03)
+    assert target_leads["extra_r_squared"] < 0.01
+
+
+def test_granger_ignores_moves_that_happen_in_the_same_row():
+    # The two series share a shock in the same row and nothing else: correlated, but neither leads.
+    generator = np.random.default_rng(1)
+    shared = generator.normal(size=1000)
+    first, second = shared + generator.normal(size=1000), shared + generator.normal(size=1000)
+    assert np.corrcoef(first, second)[0, 1] > 0.4
+    assert not st.granger_causality_test(first, second)["rejects_null"]
+
+
+def test_granger_refuses_input_it_cannot_judge(walk):
+    target, driver = lead_lag_pair(200, weight=0.3)
+    with pytest.raises(ValueError, match="indexes"):
+        st.granger_causality_test(target, driver.set_axis(range(5, 205)))
+    with pytest.raises(ValueError, match="must match"):
+        st.granger_causality_test(target.to_numpy(), driver.to_numpy()[:150])
+    with pytest.raises(ValueError, match="lags"):
+        st.granger_causality_test(target, driver, lags=2.5)
+    with pytest.raises(ValueError, match="too many"):
+        st.granger_causality_test(target, driver, lags=70)
+    with pytest.raises(ValueError, match="same series"):
+        st.granger_causality_test(target, 2 * target)
+
+
 def test_normality_flags_fat_tails_but_not_a_bell_curve():
     random_generator = np.random.default_rng(6)
     bell_curve = random_generator.normal(size=2000)

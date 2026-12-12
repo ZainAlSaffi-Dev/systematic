@@ -392,6 +392,106 @@ def test_jarque_bera_accepts_normal_data_and_rejects_fat_tails():
 
 
 # ---------------------------------------------------------------------------
+# Lead and lag: Granger causality
+# ---------------------------------------------------------------------------
+
+
+def led_pair(n_steps: int, weight: float, seed: int, delay: int = 1):
+    """Two noise series. The target also gets `weight` times the driver's value `delay` rows earlier."""
+    generator = np.random.default_rng(seed)
+    driver, target = generator.normal(0, 1, n_steps), generator.normal(0, 1, n_steps)
+    target[delay:] += weight * driver[:-delay]
+    return target, driver
+
+
+def granger_rejection_rate(pairs, **arguments) -> float:
+    return float(np.mean([stats_tests.granger_causality_test(target, driver, **arguments)["rejects_null"] for target, driver in pairs]))
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("lags", [1, 3])
+def test_granger_matches_two_regressions_done_by_hand(seed, lags):
+    target, driver = led_pair(300, 0.2, seed)
+    result = stats_tests.granger_causality_test(target, driver, lags=lags)
+    rows = np.arange(lags, len(target))
+    constant = np.ones((len(rows), 1))
+    own_past = np.column_stack([target[rows - gap] for gap in range(1, lags + 1)])
+    driver_past = np.column_stack([driver[rows - gap] for gap in range(1, lags + 1)])
+
+    def squared_errors(columns):
+        weights = np.linalg.lstsq(columns, target[rows], rcond=None)[0]
+        return float(((target[rows] - columns @ weights) ** 2).sum())
+
+    errors_without = squared_errors(np.hstack([constant, own_past]))
+    errors_with = squared_errors(np.hstack([constant, own_past, driver_past]))
+    spare_rows = len(rows) - (2 * lags + 1)
+    statistic = ((errors_without - errors_with) / lags) / (errors_with / spare_rows)
+    assert result["stat"] == pytest.approx(statistic, rel=1e-8)
+    assert result["p_value"] == pytest.approx(scipy_stats.f.sf(statistic, lags, spare_rows), rel=1e-8, abs=1e-300)
+    total_squares = ((target[rows] - target[rows].mean()) ** 2).sum()
+    assert result["extra_r_squared"] == pytest.approx((errors_without - errors_with) / total_squares, rel=1e-8)
+    assert result["lags"] == lags
+
+
+def test_granger_is_calibrated_and_has_power():
+    generator = np.random.default_rng(43)
+    unrelated = [(generator.normal(0, 1, 300), generator.normal(0, 1, 300)) for _ in range(400)]
+    assert 0.02 <= granger_rejection_rate(unrelated) <= 0.09
+    led = [led_pair(300, 0.3, seed) for seed in range(40)]
+    assert granger_rejection_rate(led) >= 0.95
+    # The lead runs one way only: the target's past says nothing about the driver.
+    assert granger_rejection_rate([(driver, target) for target, driver in led]) <= 0.15
+    # A lead of 2 rows is invisible with 1 lag and found with 2.
+    slow = [led_pair(300, 0.3, seed, delay=2) for seed in range(40)]
+    assert granger_rejection_rate(slow, lags=1) <= 0.15
+    assert granger_rejection_rate(slow, lags=2) >= 0.95
+
+
+def test_granger_on_price_levels_rejects_far_too_often():
+    # Two unrelated random walks: the test is only valid on their changes.
+    walks = random_walks(800, 300, seed=44)
+    pairs = list(zip(walks[:400], walks[400:]))
+    assert granger_rejection_rate(pairs) >= 0.10
+    assert 0.02 <= granger_rejection_rate([(np.diff(first), np.diff(second)) for first, second in pairs]) <= 0.09
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_granger_ignores_units_and_input_type(seed):
+    target, driver = led_pair(300, 0.2, seed)
+    result = stats_tests.granger_causality_test(target, driver)
+    rescaled = stats_tests.granger_causality_test(100 * target + 7, 0.01 * driver - 3)
+    assert rescaled["stat"] == pytest.approx(result["stat"], rel=1e-6)
+    assert rescaled["extra_r_squared"] == pytest.approx(result["extra_r_squared"], rel=1e-6)
+    dates = pd.date_range("2024-01-01", periods=300, freq="D")
+    from_series = stats_tests.granger_causality_test(pd.Series(target, index=dates), pd.Series(driver, index=dates))
+    from_lists = stats_tests.granger_causality_test(list(target), list(driver))
+    assert from_series["stat"] == result["stat"] == from_lists["stat"]
+    assert {"stat", "p_value", "verdict"} <= set(result) and result["verdict"]
+
+
+@pytest.mark.parametrize("position", ["target", "driver"])
+@pytest.mark.parametrize("problem", ["nan", "infinite", "constant", "too short", "two columns", "empty"])
+def test_granger_refuses_input_it_cannot_judge(position, problem):
+    good, values = led_pair(200, 0.2, seed=1)
+    values = values.copy()
+    if problem == "nan":
+        values[17] = np.nan
+    elif problem == "infinite":
+        values[17] = np.inf
+    elif problem == "constant":
+        values = np.full(200, 3.0)
+    elif problem == "too short":
+        values, good = values[:5], good[:5]
+    elif problem == "two columns":
+        values = values.reshape(100, 2)
+    else:
+        values = np.array([])
+    arguments = (values, good) if position == "target" else (good, values)
+    with pytest.raises(ValueError):
+        stats_tests.granger_causality_test(*arguments)
+
+
+# ---------------------------------------------------------------------------
 # Multiple testing: Benjamini-Hochberg
 # ---------------------------------------------------------------------------
 

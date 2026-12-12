@@ -15,9 +15,11 @@ The tests come in groups:
    strongly does it snap back?
 4. **Checks on returns and leftovers** (`ljung_box_test`, `normality_test`):
    is there autocorrelation left, and how fat are the tails?
-5. **Multiple testing** (`benjamini_hochberg`): if you run 100 tests at
+5. **Lead and lag** (`granger_causality_test`): do the past moves of one
+   series help predict the next move of another?
+6. **Multiple testing** (`benjamini_hochberg`): if you run 100 tests at
    the 5% level, about 5 pass by luck. This tells you which "discoveries" survive.
-6. **Everything at once** (`run_test_battery`): one row per asset.
+7. **Everything at once** (`run_test_battery`): one row per asset.
 
 Every test returns a plain dict with at least `stat`, `p_value` and `verdict`
 (a sentence you can print). The **p-value** is the probability
@@ -39,7 +41,7 @@ from statsmodels.stats.diagnostic import acorr_ljungbox
 from statsmodels.stats.stattools import jarque_bera
 from statsmodels.tools.sm_exceptions import InterpolationWarning
 from statsmodels.tsa.adfvalues import mackinnoncrit
-from statsmodels.tsa.stattools import adfuller, coint, kpss
+from statsmodels.tsa.stattools import adfuller, coint, grangercausalitytests, kpss
 from statsmodels.tsa.vector_ar.vecm import coint_johansen
 
 from systematic.ou import half_life
@@ -905,6 +907,101 @@ def normality_test(series, alpha: float = 0.05) -> dict:
 # ---------------------------------------------------------------------------
 # 5. Multiple testing
 # ---------------------------------------------------------------------------
+
+
+def granger_causality_test(target, driver, lags: int = 1, alpha: float = 0.05) -> dict:
+    r"""Granger causality test: do past values of one series help predict another?
+
+    Why you'd use it: to check a lead-lag idea, such as "asset X moves first
+    and asset Y follows a moment later". The test fits two regressions for
+    the target. The first predicts it from its own last `lags` values. The
+    second adds the last `lags` values of the driver. If the second one has
+    clearly smaller errors, the past of the driver holds information about
+    the target that the target's own past does not. The **null hypothesis**
+    is "the driver's past adds nothing". Small p-value = it adds something.
+
+    The name is misleading. The test is about prediction, not about cause:
+    a third series that moves both, with a delay on one of them, gives the
+    same result.
+
+    Args:
+        target: the series you want to predict, as returns or price changes
+            (NOT price levels).
+        driver: the series that might move first, same length and same
+            timestamps as `target`.
+        lags: how many past values of each series go into the regressions.
+        alpha: significance level.
+
+    Returns:
+        A dict with `stat` (the F statistic), `p_value`, `rejects_null`
+        (True = the driver's past helps), `verdict`, `lags` and
+        `extra_r_squared`: how much more of the target's variance the second
+        regression explains than the first. Read this one for the SIZE of
+        the effect.
+
+    Note: Changing this for your data:
+        Pass returns or changes computed inside each trading session, so no
+        row pairs yesterday's close with today's open. To test the other
+        direction, swap the two arguments. Start with `lags=1` and go up
+        only if you have a reason: every extra lag is another test.
+
+    Warning: When it breaks:
+        On price levels it rejects far too often, because two wandering
+        prices look related by luck. With lots of data the p-value is tiny
+        for effects too small to trade: compare the predicted move with your
+        trading cost. Moves of the two series in the SAME row are not tested
+        at all, only whether the past of one helps with the other.
+
+    Examples:
+        >>> returns = prices.diff().dropna()
+        >>> granger_causality_test(returns["B"], returns["A"])["verdict"]   # does A lead B?
+    """
+    if isinstance(target, pd.Series) and isinstance(driver, pd.Series) and not target.index.equals(driver.index):
+        raise ValueError(
+            "target and driver have different indexes (timestamps): line them up first, "
+            "e.g. both = pd.concat([target, driver], axis=1).dropna()"
+        )
+    target_values = _clean_series(target, name="target")
+    driver_values = _clean_series(driver, name="driver")
+    if len(target_values) != len(driver_values):
+        raise ValueError(f"target has {len(target_values)} values but driver has {len(driver_values)}: they must match")
+    _check_whole_number(lags, "lags", minimum=1)
+    # Each regression needs a constant plus `lags` values of each series, and rows left over to judge the errors.
+    if len(target_values) <= 3 * lags + 1:
+        raise ValueError(f"lags={lags} is too many for {len(target_values)} rows: need more than 3 * lags + 1 rows")
+    # If the driver is the target itself (or the target times a number), its past adds nothing by construction.
+    if abs(np.corrcoef(target_values, driver_values)[0, 1]) > 1 - 1e-12:
+        raise ValueError("driver is the same series as target (or an exact multiple of it): there is nothing to test")
+
+    # statsmodels tests whether the SECOND column helps predict the FIRST, so the target goes first.
+    both = np.column_stack([target_values, driver_values])
+    # maxlag=[lags] runs the test for this one number of lags. The result is a dict keyed by the lag.
+    tests, fitted_regressions = grangercausalitytests(both, maxlag=[lags])[lags]
+    # "ssr_ftest" compares the summed squared errors of the two regressions: (F statistic, p-value, ...).
+    statistic, p_value = float(tests["ssr_ftest"][0]), float(tests["ssr_ftest"][1])
+    # The two fitted regressions: without the driver's past, then with it.
+    without_driver, with_driver = fitted_regressions[0], fitted_regressions[1]
+    extra_r_squared = float(with_driver.rsquared - without_driver.rsquared)
+
+    rejects_null = p_value < alpha
+    if rejects_null:
+        verdict = (
+            f"Granger p-value {p_value:.3g} < {alpha}: the last {lags} value(s) of the driver help predict the target. "
+            f"They explain an extra {extra_r_squared:.2%} of its variance."
+        )
+    else:
+        verdict = (
+            f"Granger p-value {p_value:.3g} >= {alpha}: no evidence that the last {lags} value(s) of the driver "
+            "help predict the target."
+        )
+    return {
+        "stat": statistic,
+        "p_value": p_value,
+        "rejects_null": rejects_null,
+        "verdict": verdict,
+        "lags": lags,
+        "extra_r_squared": extra_r_squared,
+    }
 
 
 def benjamini_hochberg(p_values, fdr: float = 0.05) -> dict:

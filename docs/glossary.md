@@ -28,6 +28,8 @@ Every term the library uses. Use the search bar to jump straight to one.
 
 **Creation / redemption**: how ETFs stay close to fair value. Big traders can swap the component stocks for new ETF units (creation) or swap ETF units back into the stocks (redemption). When the ETF price drifts too far from the stocks, doing this is profitable, which pushes the price back.
 
+**Cross-correlation**: the correlation between one series and another series taken a number of rows earlier, called the lag. At lag 0 it is the ordinary same-row correlation. Unlike an autocorrelation, it differs between the two directions, which is how it shows which series moves first. Lecture 02d, section 13.
+
 **Delta-1**: a product that moves one-for-one with its underlying (a stock, an ETF, a future). No options, no convexity.
 
 **Drawdown**: how far your total PnL has fallen from its highest point so far. *Max drawdown* is the worst such fall. It tells you how much pain you'd have sat through.
@@ -42,6 +44,8 @@ Every term the library uses. Use the search bar to jump straight to one.
 
 **Fair value**: your best estimate of what something is "really" worth right now: the mid, the microprice, or for a basket the weighted sum of its parts.
 
+**Granger causality**: series X "Granger-causes" series Y when the past of X improves a prediction of Y beyond what the past of Y already gives. The test compares a regression of Y on its own past with one that adds the past of X. It is about prediction, not about cause, and it is run on returns or changes, never on prices. Lecture 02d, section 13, and `stats_tests.granger_causality_test`.
+
 **Half-life**: for a mean-reverting spread, how many steps it takes for a gap from the mean to shrink by half. If it's longer than you can hold a trade, the spread is useless to you.
 
 **Hedge ratio**: how many units of B you trade against one unit of A, so the two legs cancel out each other's common moves.
@@ -55,6 +59,8 @@ Every term the library uses. Use the search bar to jump straight to one.
 **Information coefficient (IC)**: the correlation between your predictions and what actually happened. For returns, an IC of 0.02-0.05 can already be valuable.
 
 **Kalman filter**: a way of updating an estimate (like a hedge ratio) every step as new data arrives, weighing the old estimate against the new evidence.
+
+**Lead-lag relationship**: one series tends to move a few rows before another, so the last move of the first says something about the next move of the second. Measured with a cross-correlation and tested with the Granger causality test. Lecture 02d, section 13.
 
 **Look-ahead bias**: accidentally using information from the future to make a decision in a backtest. It makes results look amazing and is the most common way backtests lie.
 
