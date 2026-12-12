@@ -1,0 +1,3 @@
+# `systematic.ou`
+
+::: systematic.ou

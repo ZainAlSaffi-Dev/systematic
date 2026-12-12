@@ -35,6 +35,8 @@ plugins:
           paths: [.]
           options:
             docstring_style: google
+            docstring_options:
+              warn_missing_types: false   # beginner code, so no type hints everywhere
             members_order: source
             show_source: true          # the function body is the point, so show it
             show_root_heading: false
@@ -57,10 +59,39 @@ extra_javascript:
 nav:
   - Home: index.md
   - How this library works: conventions.md
+  - Glossary: glossary.md
   - Notebooks:
       - 00 Python crash course: notebooks/00_python_crash_course.ipynb
       - 01 Data and order books: notebooks/01_data_and_orderbooks.ipynb
+      - 02 Statistical tests: notebooks/02_statistical_tests.ipynb
+      - 03 Pairs trading with Bollinger bands: notebooks/03_pairs_bollinger.ipynb
+      - 04 Ornstein-Uhlenbeck: notebooks/04_ornstein_uhlenbeck.ipynb
+      - 05 Basket and ETF arbitrage: notebooks/05_basket_etf_arb.ipynb
+      - 06 Backtesting: notebooks/06_backtesting.ipynb
+      - 07 Validation: notebooks/07_validation.ipynb
+      - 08 ML models: notebooks/08_ml_models.ipynb
+  - Advanced:
+      - A1 PCA factor stat arb: notebooks/advanced/A1_pca_factor_stat_arb.ipynb
+      - A2 VECM error correction: notebooks/advanced/A2_vecm_error_correction.ipynb
+      - A3 Overfitting statistics: notebooks/advanced/A3_overfitting_statistics.ipynb
+      - A4 Shrinkage: notebooks/advanced/A4_shrinkage.ipynb
+      - A5 Kalman hedge ratio: notebooks/advanced/A5_kalman_hedge_ratio.ipynb
+  - Cheat sheets:
+      - Statistical tests: cheatsheets/statistical_tests.md
+      - Strategies: cheatsheets/strategies.md
+      - ML models: cheatsheets/ml_models.md
   - API reference:
       - data: api/data.md
       - orderbook: api/orderbook.md
       - signals: api/signals.md
+      - stats_tests: api/stats_tests.md
+      - ou: api/ou.md
+      - strategies: api/strategies.md
+      - backtest: api/backtest.md
+      - validation: api/validation.md
+      - ml: api/ml.md
+      - advanced.factors: api/advanced/factors.md
+      - advanced.vecm: api/advanced/vecm.md
+      - advanced.overfitting: api/advanced/overfitting.md
+      - advanced.shrinkage: api/advanced/shrinkage.md
+      - advanced.kalman: api/advanced/kalman.md

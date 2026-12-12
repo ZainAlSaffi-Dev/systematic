@@ -1,0 +1,3 @@
+# `systematic.strategies`
+
+::: systematic.strategies

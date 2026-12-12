@@ -44,8 +44,6 @@ uv venv && uv pip install -e ".[dev]"
 | 08 | ML models | Which model for which problem, and when each one fails |
 | A1-A5 | Advanced | PCA factors, VECM, overfitting stats, shrinkage, Kalman filter |
 
-Notebooks 00 and 01 are done. The rest are being built.
-
 ## Library layout
 
 ```

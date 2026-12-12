@@ -17,12 +17,12 @@ Use the search bar (top right) to jump to any function or concept.
 | Topic | Where |
 |---|---|
 | Python basics, order books, mid prices | Notebooks 00-01 |
-| Statistical tests (ADF, KPSS, cointegration, half-life, Hurst, ...) | Notebook 02 *(coming)* |
-| Pairs trading with Bollinger bands, the Ornstein-Uhlenbeck model | Notebooks 03-04 *(coming)* |
-| Basket / ETF arbitrage, creation and redemption | Notebook 05 *(coming)* |
-| Backtesting, train/test, walk-forward, bootstrap | Notebooks 06-07 *(coming)* |
-| ML models: which one for which problem | Notebook 08 *(coming)* |
-| Advanced: PCA factors, VECM, overfitting stats, shrinkage, Kalman filter | Notebooks A1-A5 *(coming)* |
+| Statistical tests (ADF, KPSS, cointegration, half-life, Hurst, ...) | Notebook 02 |
+| Pairs trading with Bollinger bands, the Ornstein-Uhlenbeck model | Notebooks 03-04 |
+| Basket / ETF arbitrage, creation and redemption | Notebook 05 |
+| Backtesting, train/test, walk-forward, bootstrap | Notebooks 06-07 |
+| ML models: which one for which problem | Notebook 08 |
+| Advanced: PCA factors, VECM, overfitting stats, shrinkage, Kalman filter | Notebooks A1-A5 |
 
 ## Install
 
