@@ -28,7 +28,7 @@ This page defines every term the library uses, and the search bar at the top of 
 
 **Cointegration**: two (or more) prices that each wander around randomly, but some combination of them (like $A - 1.5 B$) keeps coming back to a fixed level. That combination is the spread you trade.
 
-**Constraints file**: a list of package names, each with one exact version, that `pip` has to keep to when it installs. This repo's `constraints.txt` holds the versions the lectures were tested with, and `requirements.txt` applies it. Setup guide, section 4.3.
+**Constraints file**: a list of package names, each with one exact version, that `pip` has to keep to when it installs. This repo's `constraints.txt` holds the versions the lectures were tested with, and `requirements.txt` applies it. Setup guide, section 5.3.
 
 **Creation / redemption**: how ETFs stay close to fair value. Big traders can swap the component stocks for new ETF units (creation) or swap ETF units back into the stocks (redemption). When the ETF price drifts too far from the stocks, doing this is profitable, which pushes the price back.
 
@@ -64,7 +64,7 @@ This page defines every term the library uses, and the search bar at the top of 
 
 **JIT (just-in-time) compilation**: translating a function into machine code while the program is running, at the function's first call and for the types of that call's arguments. Later calls run the machine code. The first call is slow because it includes the compiling. Lecture 00c.
 
-**Jupyter notebook**: a file ending in `.ipynb` that holds text, code and the saved results of the code, in a list of cells. It is opened and run in the browser with JupyterLab. A script (a `.py` file) holds the same code but runs from top to bottom each time and keeps no results. Lecture 00.
+**Jupyter notebook**: a file ending in `.ipynb` that holds text, code and the saved results of the code, in a list of cells. It is opened and run in an editor such as VS Code or Cursor, or in the browser with JupyterLab. A script (a `.py` file) holds the same code but runs from top to bottom each time and keeps no results. Lecture 00.
 
 **Kalman filter**: a way of updating an estimate (like a hedge ratio) every step as new data arrives, weighing the old estimate against the new evidence.
 

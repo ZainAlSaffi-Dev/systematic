@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="The editor window after connecting, with six numbered parts">
+  <!-- A drawing of the VS Code window, not a screenshot. The numbers match the table under the picture in setup.md. -->
+  <rect x="0" y="0" width="780" height="470" fill="#ffffff"/>
+  <rect x="10" y="10" width="760" height="450" rx="6" fill="#f3f3f3" stroke="#8a8a8a"/>
+
+  <!-- title bar -->
+  <rect x="10" y="10" width="760" height="26" rx="6" fill="#dddddd"/>
+  <text x="390" y="28" font-size="12" text-anchor="middle" fill="#333333">systematic [SSH: machine-address]</text>
+
+  <!-- activity bar: the column of icons -->
+  <rect x="10" y="36" width="46" height="398" fill="#2c2c2c"/>
+  <rect x="21" y="50" width="24" height="24" rx="3" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="33" y="67" font-size="12" text-anchor="middle" fill="#ffffff">F</text>
+  <rect x="21" y="92" width="24" height="24" rx="3" fill="none" stroke="#9a9a9a" stroke-width="1.5"/>
+  <text x="33" y="109" font-size="12" text-anchor="middle" fill="#9a9a9a">S</text>
+  <rect x="21" y="134" width="24" height="24" rx="3" fill="none" stroke="#9a9a9a" stroke-width="1.5"/>
+  <text x="33" y="151" font-size="12" text-anchor="middle" fill="#9a9a9a">E</text>
+
+  <!-- side bar: the Explorer -->
+  <rect x="56" y="36" width="190" height="398" fill="#e9e9e9"/>
+  <text x="68" y="56" font-size="11" fill="#555555">EXPLORER</text>
+  <text x="68" y="80" font-size="12" font-weight="bold" fill="#222222">SYSTEMATIC [SSH]</text>
+  <text x="78" y="102" font-size="12" fill="#222222">&#9656; data</text>
+  <text x="78" y="122" font-size="12" fill="#222222">&#9662; my_work</text>
+  <text x="96" y="142" font-size="12" fill="#222222">first_notebook.ipynb</text>
+  <text x="78" y="162" font-size="12" fill="#222222">&#9662; notebooks</text>
+  <rect x="88" y="168" width="156" height="20" fill="#c9dcf3"/>
+  <text x="96" y="182" font-size="12" fill="#222222">00_python_crash_c...</text>
+  <text x="96" y="202" font-size="12" fill="#222222">00b_pandas_crash...</text>
+  <text x="78" y="222" font-size="12" fill="#222222">&#9656; systematic</text>
+  <text x="78" y="242" font-size="12" fill="#222222">requirements.txt</text>
+
+  <!-- editor area: one open notebook -->
+  <rect x="246" y="36" width="524" height="250" fill="#ffffff"/>
+  <rect x="246" y="36" width="524" height="26" fill="#ececec"/>
+  <rect x="246" y="36" width="220" height="26" fill="#ffffff"/>
+  <text x="258" y="54" font-size="12" fill="#222222">00_python_crash_course.ipynb</text>
+  <!-- notebook toolbar -->
+  <text x="258" y="84" font-size="12" fill="#333333">+ Code</text>
+  <text x="312" y="84" font-size="12" fill="#333333">+ Markdown</text>
+  <text x="392" y="84" font-size="12" fill="#333333">&#9655; Run All</text>
+  <text x="456" y="84" font-size="12" fill="#333333">&#8635; Restart</text>
+  <rect x="636" y="69" width="124" height="22" rx="3" fill="#f0f0f0" stroke="#8a8a8a"/>
+  <text x="698" y="84" font-size="12" text-anchor="middle" fill="#222222">.venv (Python 3.11)</text>
+  <line x1="246" y1="98" x2="770" y2="98" stroke="#dddddd"/>
+  <!-- a text cell and a code cell -->
+  <text x="290" y="124" font-size="15" font-weight="bold" fill="#222222">Start here: how a Jupyter notebook works</text>
+  <text x="264" y="158" font-size="12" fill="#333333">&#9655;</text>
+  <rect x="286" y="140" width="470" height="52" rx="3" fill="#f6f6f6" stroke="#b8b8b8"/>
+  <text x="296" y="160" font-size="12" font-family="Menlo, Consolas, monospace" fill="#222222">import sys</text>
+  <text x="296" y="180" font-size="12" font-family="Menlo, Consolas, monospace" fill="#222222">print("Python", sys.version.split()[0])</text>
+  <text x="262" y="210" font-size="11" fill="#666666">[1]</text>
+  <text x="296" y="210" font-size="12" font-family="Menlo, Consolas, monospace" fill="#222222">Python 3.11.9</text>
+
+  <!-- panel: the terminal -->
+  <rect x="246" y="286" width="524" height="148" fill="#1e1e1e"/>
+  <text x="258" y="306" font-size="11" fill="#cccccc">PROBLEMS    OUTPUT    </text>
+  <text x="372" y="306" font-size="11" font-weight="bold" fill="#ffffff">TERMINAL</text>
+  <line x1="372" y1="311" x2="428" y2="311" stroke="#ffffff"/>
+  <text x="258" y="336" font-size="12" font-family="Menlo, Consolas, monospace" fill="#e6e6e6">you@machine:~/systematic$ source .venv/bin/activate</text>
+  <text x="258" y="356" font-size="12" font-family="Menlo, Consolas, monospace" fill="#e6e6e6">(.venv) you@machine:~/systematic$ git pull</text>
+  <text x="258" y="376" font-size="12" font-family="Menlo, Consolas, monospace" fill="#e6e6e6">Already up to date.</text>
+  <text x="258" y="396" font-size="12" font-family="Menlo, Consolas, monospace" fill="#e6e6e6">(.venv) you@machine:~/systematic$</text>
+
+  <!-- status bar, with the remote indicator in the bottom-left corner -->
+  <rect x="10" y="434" width="760" height="26" fill="#3a6ea5"/>
+  <rect x="10" y="434" width="170" height="26" fill="#1f7a4d"/>
+  <text x="20" y="452" font-size="12" fill="#ffffff">&gt;&lt;  SSH: machine-address</text>
+
+  <!-- numbered markers -->
+  <g font-size="13" font-weight="bold" text-anchor="middle" fill="#ffffff">
+    <circle cx="196" cy="447" r="11" fill="#c62828"/><text x="196" y="452">1</text>
+    <circle cx="222" cy="52" r="11" fill="#c62828"/><text x="222" y="57">2</text>
+    <circle cx="33" cy="178" r="11" fill="#c62828"/><text x="33" y="183">3</text>
+    <circle cx="540" cy="80" r="11" fill="#c62828"/><text x="540" y="85">4</text>
+    <circle cx="620" cy="80" r="11" fill="#c62828"/><text x="620" y="85">5</text>
+    <circle cx="446" cy="302" r="11" fill="#c62828"/><text x="446" y="307">6</text>
+  </g>
+</svg>

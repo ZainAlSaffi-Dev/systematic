@@ -29,7 +29,7 @@ If you use `uv`:
 uv venv && uv pip install -r requirements.txt
 ```
 
-If you are new to virtual environments (a folder that holds the Python packages of one project, apart from the rest of the machine), or you work on a Linux machine over SSH, the [setup guide](docs/setup.md) goes through it step by step, with `venv` and with Miniconda, and shows how to open the lectures from a remote machine.
+If you are new to virtual environments (a folder that holds the Python packages of one project, apart from the rest of the machine), or you work on a Linux machine over SSH, the [setup guide](docs/setup.md) goes through it step by step: connecting VS Code or Cursor to the machine, building the environment with `venv` or with Miniconda, and opening the lectures in the editor.
 
 ## Reading order
 
