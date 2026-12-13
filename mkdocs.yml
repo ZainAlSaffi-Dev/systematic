@@ -7,8 +7,6 @@ docs_dir: docs
 theme:
   name: material
   features:
-    - navigation.tabs          # top-level nav entries become a row of tabs under the header
-    - navigation.tabs.sticky
     - navigation.sections
     - navigation.top
     - navigation.indexes
@@ -70,8 +68,8 @@ extra_javascript:
   - javascripts/tables.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
-# Each top-level entry is one tab in the bar under the site header (navigation.tabs).
-# The lecture tabs are in reading order: Coding, Statistics, Strategies, Backtesting, Machine learning, Case study, Advanced.
+# Each top-level entry with pages under it is a heading in the left sidebar (navigation.sections).
+# The lecture groups are in reading order: Coding, Statistics, Strategies, Backtesting, Machine learning, Case study, Advanced.
 nav:
   - Home: index.md
   - Getting started:

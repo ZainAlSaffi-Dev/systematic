@@ -19,7 +19,7 @@ Use the search bar (top right) to jump to any function or concept.
 
 ## Lectures
 
-The lectures are in seven groups, and each group has its own tab in the bar at the top of the site. Read the groups from left to right, and the lectures inside a group from top to bottom. Each lecture says at its start which earlier lectures it needs.
+The lectures are in seven groups, and each group has its own heading in the menu on the left of every page. Read the groups in the order shown, and the lectures inside a group from top to bottom. Each lecture says at its start which earlier lectures it needs.
 
 <div class="grid cards" markdown>
 

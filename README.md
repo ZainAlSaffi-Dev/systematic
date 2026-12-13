@@ -33,7 +33,7 @@ New to virtual environments, or working on a Linux machine over SSH? The [setup 
 
 ## Reading order
 
-The lectures are in seven groups. Read the groups in this order, and the lectures inside a group from top to bottom. On the docs site each group is a tab at the top of the page.
+The lectures are in seven groups. Read the groups in this order, and the lectures inside a group from top to bottom. On the docs site each group is a heading in the menu on the left.
 
 ### Coding
 
