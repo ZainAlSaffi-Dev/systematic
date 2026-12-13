@@ -7,7 +7,6 @@ docs_dir: docs
 theme:
   name: material
   features:
-    - navigation.sections
     - navigation.top
     - navigation.indexes
     - content.code.copy
@@ -62,13 +61,14 @@ hooks:
 extra_css:
   - stylesheets/tables.css
   - stylesheets/math.css
+  - stylesheets/nav.css
 
 extra_javascript:
   - javascripts/mathjax.js
   - javascripts/tables.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
-# Each top-level entry with pages under it is a heading in the left sidebar (navigation.sections).
+# Each top-level entry with pages under it is a group in the left sidebar. Clicking the group name opens or closes it.
 # The lecture groups are in reading order: Coding, Statistics, Strategies, Backtesting, Machine learning, Case study, Advanced.
 nav:
   - Home: index.md
