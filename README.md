@@ -6,7 +6,7 @@ A reference library for building a **Delta-1 statistical arbitrage** project. It
 
 ## What's in here
 
-So basically, there are three layers:
+There are three layers:
 
 1. **Lectures** (`notebooks/`). Start here. Each notebook is a lecture that starts from zero: the problem it solves, the maths built up one symbol at a time, a small example worked by hand, the code, a run on fake data with a known answer, a run on real data, and questions to check you followed it.
 2. **The library** (`systematic/`). The functions the notebooks call. When you need something for your own project, find it here and copy the body into your code. The body is the important part. The inputs are just numpy arrays or pandas Series, so changing them for your data is easy.
@@ -33,24 +33,59 @@ New to virtual environments, or working on a Linux machine over SSH? The [setup 
 
 ## Reading order
 
+The lectures are in seven groups. Read the groups in this order, and the lectures inside a group from top to bottom. On the docs site each group is a tab at the top of the page.
+
+### Coding
+
 | # | Lecture | What you get out of it |
 |---|---|---|
 | 00 | Python crash course | The Python and numpy you need to read everything else |
 | 00b | pandas crash course | Every pandas operation the library uses, what it does and why |
+| 00c | Fast code: vectorisation and Numba | Timing code, replacing loops with array calls, compiling the loops that remain, and loading files faster |
 | 01 | Data and order books | Loading CSVs, turning an order book into a mid price |
+
+### Statistics
+
+| # | Lecture | What you get out of it |
+|---|---|---|
 | 02a | Hypothesis tests and stationarity | What a p-value is, then ADF and KPSS |
 | 02b | Cointegration | Engle-Granger and Johansen, built up step by step |
 | 02c | Diagnostics and multiple testing | Hurst, variance ratio, and why 5% of your tests pass by luck |
 | 02d | ACF, PACF and ARIMA | The memory of a series lag by lag, the models built from it, and the Granger test for a lead between two series |
+
+### Strategies
+
+| # | Lecture | What you get out of it |
+|---|---|---|
 | 03 | Pairs + Bollinger bands | The basic stat-arb trade from start to finish |
 | 04 | Ornstein-Uhlenbeck | A proper model of the spread, and where to put the bands |
 | 05 | Basket / ETF arbitrage | Trading a basket against its components |
+
+### Backtesting
+
+| # | Lecture | What you get out of it |
+|---|---|---|
 | 06 | Backtesting | How PnL is actually booked, plus costs and limits |
 | 07 | Validation | Train/test, walk-forward, and why in-sample results lie |
+
+### Machine learning
+
+| # | Lecture | What you get out of it |
+|---|---|---|
 | 08a | ML foundations and linear models | Features, targets, leakage, linear / ridge / lasso / logistic |
 | 08b | Nonlinear models, PCA and trading | Trees, forests, boosting, SVMs, PCA, predictions to positions |
+
+### Case study
+
+| # | Lecture | What you get out of it |
+|---|---|---|
 | 09 | Case study: researching a pair | One complete study of a raw quote file, from first look to a model, a backtest and a conclusion, with the reasoning after each step |
 | 09b | Case study gotchas | The mistake at each stage of lecture 09, reproduced with its size |
+
+### Advanced
+
+| # | Lecture | What you get out of it |
+|---|---|---|
 | A1-A5 | Advanced | PCA factors, VECM, overfitting stats, shrinkage, Kalman filter |
 
 ## Further reading

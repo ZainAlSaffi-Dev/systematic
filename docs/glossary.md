@@ -58,7 +58,11 @@ Every term the library uses. Use the search bar to jump straight to one.
 
 **Information coefficient (IC)**: the correlation between your predictions and what actually happened. For returns, an IC of 0.02-0.05 can already be valuable.
 
+**JIT (just-in-time) compilation**: translating a function into machine code while the program is running, at the function's first call and for the types of that call's arguments. Later calls run the machine code. The first call is slow because it includes the compiling. Lecture 00c.
+
 **Kalman filter**: a way of updating an estimate (like a hedge ratio) every step as new data arrives, weighing the old estimate against the new evidence.
+
+**Latency**: the time between one input arriving and its output being ready, for example between a new quote and the new position. Run time is the total for a whole job; latency is the cost of one event. Lecture 00c.
 
 **Lead-lag relationship**: one series tends to move a few rows before another, so the last move of the first says something about the next move of the second. Measured with a cross-correlation and tested with the Granger causality test. Lecture 02d, section 13.
 
@@ -77,6 +81,8 @@ Every term the library uses. Use the search bar to jump straight to one.
 **Multiple testing**: if you test 100 ideas at the 5% level, about 5 will "work" by pure luck. Corrections like Benjamini-Hochberg stop you trading the lucky ones.
 
 **NAV (net asset value)**: the value of everything inside an ETF, which is its fair value.
+
+**Numba**: a Python library that compiles a function of loops, numbers and numpy arrays into machine code when you put `@njit` above it. It is for loops that cannot be vectorised, such as a rule where each row needs the position of the row before. It does not compile pandas code. Lecture 00c.
 
 **Order book**: the list of everyone waiting to buy (bids) and sell (asks), at each price and volume.
 
@@ -113,6 +119,8 @@ Every term the library uses. Use the search bar to jump straight to one.
 **Turnover**: the dollar value you traded. Costs scale with turnover, so a high-turnover strategy needs a bigger edge.
 
 **Unit root**: the technical way of saying "behaves like a random walk". The ADF test's null hypothesis is that the series has a unit root.
+
+**Vectorisation**: writing a calculation as operations on whole arrays or columns (`np.diff`, `np.where`, `rolling`), so the loop over the rows runs inside compiled numpy or pandas code and not in the Python interpreter. Same result as a `for` loop, typically a hundred times faster. Lecture 00c.
 
 **VWAP (volume-weighted average price)**: an average price in which each price counts in proportion to its volume: $\sum p\,q / \sum q$. Over past trades it is the average price actually paid; over the levels of an order book it is the average price per unit of the waiting orders.
 

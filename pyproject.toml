@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "nbmake>=1.5", "ipykernel>=6.29", "jupyterlab>=4.0"]
+dev = ["pytest>=8.0", "nbmake>=1.5", "ipykernel>=6.29", "jupyterlab>=4.0", "numba>=0.61"]  # numba: lecture 00c only
 docs = ["mkdocs-material>=9.5", "mkdocstrings[python]>=0.26", "mkdocs-jupyter>=0.25", "ruff>=0.6"]
 
 [build-system]

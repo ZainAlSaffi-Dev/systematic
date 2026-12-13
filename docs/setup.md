@@ -187,7 +187,7 @@ pip install -e ".[dev]"
 **The commands, line by line.**
 
 - The first line updates `pip` inside the environment. An old `pip` can fail on newer packages.
-- `pip install -e ".[dev]"` installs this project. The dot means "the project in the current folder". `[dev]` adds the extra tools the lectures need: Jupyter and the test runner. The quotes stop the shell from reading the square brackets as a pattern.
+- `pip install -e ".[dev]"` installs this project. The dot means "the project in the current folder". `[dev]` adds the extra tools the lectures need: Jupyter, the test runner and Numba (the compiler used in lecture 00c). The quotes stop the shell from reading the square brackets as a pattern.
 - `-e` makes it an **editable install**. A normal install copies the project's code into the environment. An editable install records where the project folder is, so a change to a file in `systematic/` takes effect the next time Python starts, with no reinstall.
 
 The install downloads about 300 MB and takes a few minutes. It ends with a line that begins `Successfully installed`.

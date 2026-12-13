@@ -11,7 +11,7 @@ The users are traders who are beginners at coding and at research. They are buil
 
 ## Rules of the library
 
-- Install: `pip install -e .` in a clone of the repository. Python 3.11 or newer. Dependencies: numpy, pandas, scipy, statsmodels, scikit-learn, matplotlib, plotly. Do not add others.
+- Install: `pip install -e .` in a clone of the repository. Python 3.11 or newer. Dependencies: numpy, pandas, scipy, statsmodels, scikit-learn, matplotlib, plotly. Do not add others. Lecture 00c also uses numba, which is installed by the `dev` extra. No library function needs it.
 - Every public function takes plain numpy arrays or pandas Series/DataFrames and returns the same. There are no classes to build first.
 - `prices`: a Series (one asset) or a DataFrame (one column per asset, one row per timestamp, the index is the time).
 - `book`: an order book as a DataFrame, one row per timestamp, columns `bid_price_1, bid_volume_1, ask_price_1, ask_volume_1, bid_price_2, ...`. Missing levels are NaN. `systematic.orderbook` turns a book into one price Series. Everything after that works on Series. A new data source means writing one loader that produces these shapes.
