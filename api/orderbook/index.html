@@ -1,0 +1,4568 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A beginner-friendly reference library for statistical arbitrage">
+      
+      
+      
+        <link rel="canonical" href="https://zainalsaffi-dev.github.io/systematic/api/orderbook/">
+      
+      
+        <link rel="prev" href="../data/">
+      
+      
+        <link rel="next" href="../signals/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>orderbook - systematic</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/tables.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/math.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/nav.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue-grey" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#systematicorderbook" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="systematic" class="md-header__button md-logo" aria-label="systematic" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            systematic
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              orderbook
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ZainAlSaffi-Dev/systematic" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="systematic" class="md-nav__button md-logo" aria-label="systematic" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    systematic
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ZainAlSaffi-Dev/systematic" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How this library works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coding
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Coding
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/00_python_crash_course/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00 · Python crash course (just enough for stat arb)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/00b_pandas_crash_course/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00b · pandas crash course
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/00c_fast_code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00c · Fast code: vectorisation, Numba and loading data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/01_data_and_orderbooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01 · Data and order books
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Statistics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/02a_hypothesis_tests_and_stationarity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02a · Hypothesis tests and stationarity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/02b_cointegration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02b · Cointegration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/02c_diagnostics_and_multiple_testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02c · Diagnostics and multiple testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/02d_acf_pacf_arima/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02d · ACF, PACF and ARIMA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Strategies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/03_pairs_bollinger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03 · Pairs trading with Bollinger bands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/04_ornstein_uhlenbeck/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04 · The Ornstein-Uhlenbeck model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/05_basket_etf_arb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05 · Basket and ETF arbitrage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backtesting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backtesting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/06_backtesting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06 · Backtesting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/06b_backtest_dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06b · The backtest dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/07_validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07 · Validation: how much of your backtest is real?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machine learning
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machine learning
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/08a_ml_foundations_and_linear_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08a · Machine learning foundations and linear models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/08b_nonlinear_models_pca_and_trading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08b · Nonlinear models, PCA and trading the forecast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Case study
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Case study
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/09_case_study_pair_research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09 · Case study: researching a pair from a raw quote file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/09b_case_study_gotchas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09b · Case study gotchas: where each stage goes wrong
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Advanced
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/advanced/A1_pca_factor_stat_arb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A1 · PCA factors and eigenportfolio stat-arb
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/advanced/A2_vecm_error_correction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A2 · VECM: error correction for several assets at once
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/advanced/A3_overfitting_statistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A3 · Overfitting statistics: how much of that Sharpe is luck?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/advanced/A4_shrinkage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A4 · Shrinkage: when you estimate many numbers, pull them in
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notebooks/advanced/A5_kalman_hedge_ratio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A5 · Kalman filter: a hedge ratio that updates itself
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_2" id="__nav_10_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheets
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Cheat sheets
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheets/statistical_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistical tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheets/strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheatsheets/ml_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ML models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../further_reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Further reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ai_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using an AI assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10_5" id="__nav_10_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    orderbook
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    orderbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#which-price-do-i-want" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which price do I want?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#every-function" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every function
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orderbook
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.best_bid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        best_bid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.best_ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        best_ask
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.mid_price" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mid_price
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.spread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spread
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.microprice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        microprice
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.vwap_mid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        vwap_mid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.weighted_vwap_mid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        weighted_vwap_mid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.max_volume_mid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        max_volume_mid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.trade_vwap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trade_vwap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.book_imbalance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        book_imbalance
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../signals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    signals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    stats_tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    plots
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ou/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ou
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    strategies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backtest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    backtest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/factors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/vecm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.vecm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/overfitting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.overfitting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/shrinkage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.shrinkage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/kalman/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.kalman
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#which-price-do-i-want" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which price do I want?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#every-function" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every function
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orderbook
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.best_bid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        best_bid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.best_ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        best_ask
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.mid_price" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mid_price
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.spread" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        spread
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.microprice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        microprice
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.vwap_mid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        vwap_mid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.weighted_vwap_mid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        weighted_vwap_mid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.max_volume_mid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        max_volume_mid
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.trade_vwap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trade_vwap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.orderbook.book_imbalance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        book_imbalance
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="systematicorderbook"><code>systematic.orderbook</code><a class="headerlink" href="#systematicorderbook" title="Permanent link">&para;</a></h1>
+<h2 id="which-price-do-i-want">Which price do I want?<a class="headerlink" href="#which-price-do-i-want" title="Permanent link">&para;</a></h2>
+<p>An order book has many prices in it, and a strategy needs one number per timestamp. The table below lists the ways this module gets that number. In the formulas <span class="arithmatex">\(b\)</span> and <span class="arithmatex">\(a\)</span> are the best bid and the best ask and <span class="arithmatex">\(V_b\)</span> and <span class="arithmatex">\(V_a\)</span> are their volumes, while <span class="arithmatex">\(\text{VWAP}_{bid}\)</span> and <span class="arithmatex">\(\text{VWAP}_{ask}\)</span> are each side's volume-weighted average price over its levels, which is the average of that side's prices with each level weighted by its volume.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Formula</th>
+<th>Reads</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a class="autorefs autorefs-internal" title="mid_price" href="#systematic.orderbook.mid_price"><code>mid_price</code></a></td>
+<td><span class="arithmatex">\(\dfrac{b + a}{2}\)</span></td>
+<td>level-1 prices</td>
+<td>The default. Cointegration tests, z-scores and backtests all take it.</td>
+</tr>
+<tr>
+<td><a class="autorefs autorefs-internal" title="microprice" href="#systematic.orderbook.microprice"><code>microprice</code></a></td>
+<td><span class="arithmatex">\(\dfrac{b\,V_a + a\,V_b}{V_b + V_a}\)</span></td>
+<td>level-1 prices and volumes</td>
+<td>You want a fair value that leans towards the side about to run out, and level 1 holds real size.</td>
+</tr>
+<tr>
+<td><a class="autorefs autorefs-internal" title="vwap_mid" href="#systematic.orderbook.vwap_mid"><code>vwap_mid</code></a></td>
+<td><span class="arithmatex">\(\dfrac{\text{VWAP}_{bid} + \text{VWAP}_{ask}}{2}\)</span></td>
+<td>every level</td>
+<td>Level 1 is small and you want a steadier price that uses the whole visible book.</td>
+</tr>
+<tr>
+<td><a class="autorefs autorefs-internal" title="weighted_vwap_mid" href="#systematic.orderbook.weighted_vwap_mid"><code>weighted_vwap_mid</code></a></td>
+<td><span class="arithmatex">\(\dfrac{\text{VWAP}_{bid}\,V_a + \text{VWAP}_{ask}\,V_b}{V_b + V_a}\)</span> with <span class="arithmatex">\(V_b\)</span>, <span class="arithmatex">\(V_a\)</span> summed over levels</td>
+<td>every level (or the top <code>levels</code>)</td>
+<td>You want the microprice's lean but the size sits below level 1. With <code>levels=1</code> it is the microprice.</td>
+</tr>
+<tr>
+<td><a class="autorefs autorefs-internal" title="max_volume_mid" href="#systematic.orderbook.max_volume_mid"><code>max_volume_mid</code></a></td>
+<td><span class="arithmatex">\(\dfrac{b^{*} + a^{*}}{2}\)</span>, where <span class="arithmatex">\(b^{*}\)</span>, <span class="arithmatex">\(a^{*}\)</span> are the prices of the largest bid level and the largest ask level</td>
+<td>every level</td>
+<td>Tiny orders at the top of the book keep moving the mid and you want to ignore them.</td>
+</tr>
+<tr>
+<td><a class="autorefs autorefs-internal" title="trade_vwap" href="#systematic.orderbook.trade_vwap"><code>trade_vwap</code></a></td>
+<td><span class="arithmatex">\(\dfrac{\sum p\,q}{\sum q}\)</span> over the last <code>window</code> trades</td>
+<td>a list of trades (price <span class="arithmatex">\(p\)</span>, quantity <span class="arithmatex">\(q\)</span>), not a book</td>
+<td>You want the average price actually paid, for example to judge your own fills.</td>
+</tr>
+</tbody>
+</table>
+<p>Two more functions describe the state of the book and are not prices: <a class="autorefs autorefs-internal" title="spread" href="#systematic.orderbook.spread"><code>spread</code></a> (<span class="arithmatex">\(a - b\)</span>, the cost of crossing) and <a class="autorefs autorefs-internal" title="book_imbalance" href="#systematic.orderbook.book_imbalance"><code>book_imbalance</code></a> (<span class="arithmatex">\((V_b - V_a)/(V_b + V_a)\)</span>, between <span class="arithmatex">\(-1\)</span> and <span class="arithmatex">\(1\)</span>).</p>
+<p><strong>Which one is best depends on the product.</strong> On the sample data the plain mid has the smallest error as a forecast of the next mid for CROISSANTS, while for PICNIC_BASKET1 the three multi-level prices beat the mid and the level-1 microprice is the worst. <a href="../../notebooks/01_data_and_orderbooks/">Lecture 01</a> works every formula by hand on a 3-row book (sections 2, 4, 5 and 6b) and shows the comparison table you can run on your own data (section 6b.5).</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">systematic</span><span class="w"> </span><span class="kn">import</span> <span class="n">data</span><span class="p">,</span> <span class="n">orderbook</span>
+
+<span class="n">book</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">load_order_book</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">SAMPLE_DIR</span> <span class="o">/</span> <span class="s2">"prosperity_basket_day.csv"</span><span class="p">,</span> <span class="s2">"PICNIC_BASKET1"</span><span class="p">)</span>
+<span class="n">fair_prices</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"mid"</span><span class="p">:</span> <span class="n">orderbook</span><span class="o">.</span><span class="n">mid_price</span><span class="p">(</span><span class="n">book</span><span class="p">),</span>
+    <span class="s2">"microprice"</span><span class="p">:</span> <span class="n">orderbook</span><span class="o">.</span><span class="n">microprice</span><span class="p">(</span><span class="n">book</span><span class="p">),</span>
+    <span class="s2">"vwap_mid"</span><span class="p">:</span> <span class="n">orderbook</span><span class="o">.</span><span class="n">vwap_mid</span><span class="p">(</span><span class="n">book</span><span class="p">),</span>
+    <span class="s2">"weighted_vwap_mid"</span><span class="p">:</span> <span class="n">orderbook</span><span class="o">.</span><span class="n">weighted_vwap_mid</span><span class="p">(</span><span class="n">book</span><span class="p">),</span>
+    <span class="s2">"max_volume_mid"</span><span class="p">:</span> <span class="n">orderbook</span><span class="o">.</span><span class="n">max_volume_mid</span><span class="p">(</span><span class="n">book</span><span class="p">),</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="every-function">Every function<a class="headerlink" href="#every-function" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="systematic.orderbook"></a>
+    <div class="doc doc-contents first">
+
+        <p>Turn an order book into prices you can trade on.</p>
+<p>An <strong>order book</strong> is the list of everyone currently waiting to buy (bids) and
+sell (asks) at each price. The best bid is the highest price someone will buy
+at; the best ask is the lowest price someone will sell at. The gap between them
+is the <strong>spread</strong>.</p>
+<p>Every function here takes a <code>book</code> DataFrame: one row per timestamp, with
+columns <code>bid_price_1, bid_volume_1, ask_price_1, ask_volume_1, bid_price_2, ...</code>.
+Level 1 is the best price on each side. Missing levels are NaN.</p>
+<p>Each function gives back a plain pandas Series, one value per timestamp. Once
+you have a Series, the rest of the library doesn't care that it came from an
+order book. This file is the bridge between your raw data and everything else,
+so if your data looks different, this is the only file you need to adapt.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.best_bid" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">best_bid</span>
+
+
+<a href="#systematic.orderbook.best_bid" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">best_bid</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The highest price anyone is currently willing to buy at.</p>
+<p>Why you'd use it: if you want to sell <em>right now</em>, this is the price you get.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame with a <code>bid_price_1</code> column.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of best bids, NaN where the bid side was empty.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>If your bids come as a dict like {price: volume}, the best bid is
+<code>max(bids)</code>. Build a column of those and call it <code>bid_price_1</code>.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Some feeds don't sort the levels. If <code>bid_price_1</code> isn't always the
+highest bid, take the max across every <code>bid_price_*</code> column instead.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">bb</span> <span class="o">=</span> <span class="n">best_bid</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">24</span>
+<span class="normal">25</span>
+<span class="normal">26</span>
+<span class="normal">27</span>
+<span class="normal">28</span>
+<span class="normal">29</span>
+<span class="normal">30</span>
+<span class="normal">31</span>
+<span class="normal">32</span>
+<span class="normal">33</span>
+<span class="normal">34</span>
+<span class="normal">35</span>
+<span class="normal">36</span>
+<span class="normal">37</span>
+<span class="normal">38</span>
+<span class="normal">39</span>
+<span class="normal">40</span>
+<span class="normal">41</span>
+<span class="normal">42</span>
+<span class="normal">43</span>
+<span class="normal">44</span>
+<span class="normal">45</span>
+<span class="normal">46</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">best_bid</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The highest price anyone is currently willing to buy at.</span>
+
+<span class="sd">    Why you'd use it: if you want to sell *right now*, this is the price you get.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame with a `bid_price_1` column.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of best bids, NaN where the bid side was empty.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        If your bids come as a dict like {price: volume}, the best bid is</span>
+<span class="sd">        `max(bids)`. Build a column of those and call it `bid_price_1`.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Some feeds don't sort the levels. If `bid_price_1` isn't always the</span>
+<span class="sd">        highest bid, take the max across every `bid_price_*` column instead.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; bb = best_bid(book)</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">book</span><span class="p">[</span><span class="s2">"bid_price_1"</span><span class="p">]</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.best_ask" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">best_ask</span>
+
+
+<a href="#systematic.orderbook.best_ask" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">best_ask</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The lowest price anyone is currently willing to sell at.</p>
+<p>Why you'd use it: if you want to buy <em>right now</em>, this is the price you pay.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame with an <code>ask_price_1</code> column.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of best asks, NaN where the ask side was empty.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>If your asks come as a dict, the best ask is <code>min(asks)</code>.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Same as <code>best_bid</code>: this assumes level 1 really is the best level.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ba</span> <span class="o">=</span> <span class="n">best_ask</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">49</span>
+<span class="normal">50</span>
+<span class="normal">51</span>
+<span class="normal">52</span>
+<span class="normal">53</span>
+<span class="normal">54</span>
+<span class="normal">55</span>
+<span class="normal">56</span>
+<span class="normal">57</span>
+<span class="normal">58</span>
+<span class="normal">59</span>
+<span class="normal">60</span>
+<span class="normal">61</span>
+<span class="normal">62</span>
+<span class="normal">63</span>
+<span class="normal">64</span>
+<span class="normal">65</span>
+<span class="normal">66</span>
+<span class="normal">67</span>
+<span class="normal">68</span>
+<span class="normal">69</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">best_ask</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The lowest price anyone is currently willing to sell at.</span>
+
+<span class="sd">    Why you'd use it: if you want to buy *right now*, this is the price you pay.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame with an `ask_price_1` column.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of best asks, NaN where the ask side was empty.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        If your asks come as a dict, the best ask is `min(asks)`.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Same as `best_bid`: this assumes level 1 really is the best level.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; ba = best_ask(book)</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">book</span><span class="p">[</span><span class="s2">"ask_price_1"</span><span class="p">]</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.mid_price" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">mid_price</span>
+
+
+<a href="#systematic.orderbook.mid_price" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">mid_price</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Halfway between the best bid and the best ask. The standard "price" of an asset.</p>
+<p>It is the best bid plus the best ask, divided by 2.</p>
+<p>Why you'd use it: almost every signal (z-scores, cointegration, returns) needs
+one number per timestamp, and the mid is the usual choice.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame with <code>bid_price_1</code> and <code>ask_price_1</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of mid prices. NaN if either side of the book was empty.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>If one side is often empty, you might forward-fill the mid with
+<code>mid_price(book).ffill()</code> so you don't lose those rows.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>The mid ignores volume. If there's 1 lot on the bid and 500 on the ask,
+the "true" price is probably closer to the bid. <code>microprice</code> handles that.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">mid</span> <span class="o">=</span> <span class="n">mid_price</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">72</span>
+<span class="normal">73</span>
+<span class="normal">74</span>
+<span class="normal">75</span>
+<span class="normal">76</span>
+<span class="normal">77</span>
+<span class="normal">78</span>
+<span class="normal">79</span>
+<span class="normal">80</span>
+<span class="normal">81</span>
+<span class="normal">82</span>
+<span class="normal">83</span>
+<span class="normal">84</span>
+<span class="normal">85</span>
+<span class="normal">86</span>
+<span class="normal">87</span>
+<span class="normal">88</span>
+<span class="normal">89</span>
+<span class="normal">90</span>
+<span class="normal">91</span>
+<span class="normal">92</span>
+<span class="normal">93</span>
+<span class="normal">94</span>
+<span class="normal">95</span>
+<span class="normal">96</span>
+<span class="normal">97</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">mid_price</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Halfway between the best bid and the best ask. The standard "price" of an asset.</span>
+
+<span class="sd">    It is the best bid plus the best ask, divided by 2.</span>
+
+<span class="sd">    Why you'd use it: almost every signal (z-scores, cointegration, returns) needs</span>
+<span class="sd">    one number per timestamp, and the mid is the usual choice.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame with `bid_price_1` and `ask_price_1`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of mid prices. NaN if either side of the book was empty.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        If one side is often empty, you might forward-fill the mid with</span>
+<span class="sd">        `mid_price(book).ffill()` so you don't lose those rows.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        The mid ignores volume. If there's 1 lot on the bid and 500 on the ask,</span>
+<span class="sd">        the "true" price is probably closer to the bid. `microprice` handles that.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; mid = mid_price(book)</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">best_bid</span><span class="p">(</span><span class="n">book</span><span class="p">)</span> <span class="o">+</span> <span class="n">best_ask</span><span class="p">(</span><span class="n">book</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.spread" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">spread</span>
+
+
+<a href="#systematic.orderbook.spread" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">spread</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Best ask minus best bid: the cost of crossing the book.</p>
+<p>Why you'd use it: if you buy at the ask and immediately sell at the bid,
+you lose the spread. Any signal that predicts a move smaller than the spread
+loses money if you trade it aggressively.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of spreads in price units.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>For a spread in percent, divide by <code>mid_price(book)</code>.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>A negative spread means the book is "crossed" (best bid above best ask). That's
+usually bad data, so filter those rows out.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span> <span class="o">=</span> <span class="n">spread</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">spread</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Best ask minus best bid: the cost of crossing the book.</span>
+
+<span class="sd">    Why you'd use it: if you buy at the ask and immediately sell at the bid,</span>
+<span class="sd">    you lose the spread. Any signal that predicts a move smaller than the spread</span>
+<span class="sd">    loses money if you trade it aggressively.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of spreads in price units.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        For a spread in percent, divide by `mid_price(book)`.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        A negative spread means the book is "crossed" (best bid above best ask). That's</span>
+<span class="sd">        usually bad data, so filter those rows out.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; s = spread(book)</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">best_ask</span><span class="p">(</span><span class="n">book</span><span class="p">)</span> <span class="o">-</span> <span class="n">best_bid</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.microprice" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">microprice</span>
+
+
+<a href="#systematic.orderbook.microprice" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">microprice</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>A mid price that leans towards the side with <em>less</em> volume.</p>
+<p>Why you'd use it: if the bid has a lot of volume and the ask has a little,
+the ask is about to get eaten and the price will likely tick up. The
+microprice moves towards the ask to reflect that. It's often a better
+estimate of "fair value" than the plain mid.</p>
+<p>It is a weighted average of the best bid and the best ask, where each
+price is weighted by the volume on the <em>other</em> side.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame with level-1 prices and volumes.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of microprices.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>You can use more levels by summing volumes over levels 1-3 instead of
+just level 1.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>If both volumes are 0 or NaN you get NaN. With tiny volumes (1 lot) it
+jumps around a lot.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">mp</span> <span class="o">=</span> <span class="n">microprice</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span>
+<span class="normal">155</span>
+<span class="normal">156</span>
+<span class="normal">157</span>
+<span class="normal">158</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">microprice</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""A mid price that leans towards the side with *less* volume.</span>
+
+<span class="sd">    Why you'd use it: if the bid has a lot of volume and the ask has a little,</span>
+<span class="sd">    the ask is about to get eaten and the price will likely tick up. The</span>
+<span class="sd">    microprice moves towards the ask to reflect that. It's often a better</span>
+<span class="sd">    estimate of "fair value" than the plain mid.</span>
+
+<span class="sd">    It is a weighted average of the best bid and the best ask, where each</span>
+<span class="sd">    price is weighted by the volume on the *other* side.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame with level-1 prices and volumes.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of microprices.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        You can use more levels by summing volumes over levels 1-3 instead of</span>
+<span class="sd">        just level 1.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        If both volumes are 0 or NaN you get NaN. With tiny volumes (1 lot) it</span>
+<span class="sd">        jumps around a lot.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; mp = microprice(book)</span>
+<span class="sd">    """</span>
+    <span class="n">bid_price</span><span class="p">,</span> <span class="n">ask_price</span> <span class="o">=</span> <span class="n">book</span><span class="p">[</span><span class="s2">"bid_price_1"</span><span class="p">],</span> <span class="n">book</span><span class="p">[</span><span class="s2">"ask_price_1"</span><span class="p">]</span>
+    <span class="n">bid_volume</span><span class="p">,</span> <span class="n">ask_volume</span> <span class="o">=</span> <span class="n">book</span><span class="p">[</span><span class="s2">"bid_volume_1"</span><span class="p">],</span> <span class="n">book</span><span class="p">[</span><span class="s2">"ask_volume_1"</span><span class="p">]</span>
+    <span class="c1"># Each price is weighted by the volume on the OTHER side.</span>
+    <span class="c1"># So a big bid volume pulls the result towards the ask price, and vice versa.</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">bid_price</span> <span class="o">*</span> <span class="n">ask_volume</span> <span class="o">+</span> <span class="n">ask_price</span> <span class="o">*</span> <span class="n">bid_volume</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">bid_volume</span> <span class="o">+</span> <span class="n">ask_volume</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.vwap_mid" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">vwap_mid</span>
+
+
+<a href="#systematic.orderbook.vwap_mid" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">vwap_mid</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Volume-weighted average price over all visible levels, averaged across bid and ask.</p>
+<p>Why you'd use it: the top level can be tiny and noisy. Averaging over every
+level, weighted by volume, gives a steadier price. This is what the IMC
+Prosperity basket strategy used to value each component.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame with any number of levels.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series: the average of the bid side's VWAP and the ask side's VWAP.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Each side's VWAP is the sum of price times volume over its levels,</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>divided by the total volume.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>To use only the top <span class="arithmatex">\(N\)</span> levels, slice the level list below:
+<code>_level_numbers(book, "bid")[:N]</code>.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Deep levels can be stale or fake ("spoofing"), so a VWAP over many
+levels can be further from the real price than the mid.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">v</span> <span class="o">=</span> <span class="n">vwap_mid</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">vwap_mid</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Volume-weighted average price over all visible levels, averaged across bid and ask.</span>
+
+<span class="sd">    Why you'd use it: the top level can be tiny and noisy. Averaging over every</span>
+<span class="sd">    level, weighted by volume, gives a steadier price. This is what the IMC</span>
+<span class="sd">    Prosperity basket strategy used to value each component.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame with any number of levels.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series: the average of the bid side's VWAP and the ask side's VWAP.</span>
+<span class="sd">        Each side's VWAP is the sum of price times volume over its levels,</span>
+<span class="sd">        divided by the total volume.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        To use only the top $N$ levels, slice the level list below:</span>
+<span class="sd">        `_level_numbers(book, "bid")[:N]`.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Deep levels can be stale or fake ("spoofing"), so a VWAP over many</span>
+<span class="sd">        levels can be further from the real price than the mid.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; v = vwap_mid(book)</span>
+<span class="sd">    """</span>
+    <span class="n">bid_vwap</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_side_vwap_and_volume</span><span class="p">(</span><span class="n">book</span><span class="p">,</span> <span class="s2">"bid"</span><span class="p">)</span>
+    <span class="n">ask_vwap</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_side_vwap_and_volume</span><span class="p">(</span><span class="n">book</span><span class="p">,</span> <span class="s2">"ask"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">((</span><span class="n">bid_vwap</span> <span class="o">+</span> <span class="n">ask_vwap</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">book</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"vwap_mid"</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.weighted_vwap_mid" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">weighted_vwap_mid</span>
+
+
+<a href="#systematic.orderbook.weighted_vwap_mid" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">weighted_vwap_mid</span><span class="p">(</span>
+    <span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">,</span> <span class="n">levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The microprice idea on several levels: each side's VWAP, weighted by the <em>other</em> side's total volume.</p>
+<p>Why you'd use it: <code>microprice</code> leans towards the thin side but only looks at
+level 1. <code>vwap_mid</code> looks at every level but always weights the two sides
+half and half. This does both: it uses every level, and it leans towards
+the side with less total volume. It is also called a multi-level
+microprice or a depth-weighted mid.</p>
+<p>It is a weighted average of the two side VWAPs, where each side's VWAP is
+weighted by the total volume on the <em>other</em> side.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame with any number of levels.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>levels</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>how many levels to use on each side. None = all of them.
+With <code>levels=1</code> this is exactly <code>microprice</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of prices. NaN where a side has no volume at all.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>If deep levels in your market are unreliable, pass <code>levels=2</code> or
+<code>levels=3</code> so only the levels near the top count.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Same weakness as <code>vwap_mid</code>: volume deep in the book may be cancelled
+before anyone trades with it, and here it moves both the side VWAP and
+the weights.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">fair</span> <span class="o">=</span> <span class="n">weighted_vwap_mid</span><span class="p">(</span><span class="n">book</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">weighted_vwap_mid</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""The microprice idea on several levels: each side's VWAP, weighted by the *other* side's total volume.</span>
+
+<span class="sd">    Why you'd use it: `microprice` leans towards the thin side but only looks at</span>
+<span class="sd">    level 1. `vwap_mid` looks at every level but always weights the two sides</span>
+<span class="sd">    half and half. This does both: it uses every level, and it leans towards</span>
+<span class="sd">    the side with less total volume. It is also called a multi-level</span>
+<span class="sd">    microprice or a depth-weighted mid.</span>
+
+<span class="sd">    It is a weighted average of the two side VWAPs, where each side's VWAP is</span>
+<span class="sd">    weighted by the total volume on the *other* side.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame with any number of levels.</span>
+<span class="sd">        levels: how many levels to use on each side. None = all of them.</span>
+<span class="sd">            With `levels=1` this is exactly `microprice`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of prices. NaN where a side has no volume at all.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        If deep levels in your market are unreliable, pass `levels=2` or</span>
+<span class="sd">        `levels=3` so only the levels near the top count.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Same weakness as `vwap_mid`: volume deep in the book may be cancelled</span>
+<span class="sd">        before anyone trades with it, and here it moves both the side VWAP and</span>
+<span class="sd">        the weights.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; fair = weighted_vwap_mid(book, levels=2)</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">levels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">levels</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"levels must be at least 1 (or None for every level), got </span><span class="si">{</span><span class="n">levels</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">bid_vwap</span><span class="p">,</span> <span class="n">bid_volume</span> <span class="o">=</span> <span class="n">_side_vwap_and_volume</span><span class="p">(</span><span class="n">book</span><span class="p">,</span> <span class="s2">"bid"</span><span class="p">,</span> <span class="n">levels</span><span class="p">)</span>
+    <span class="n">ask_vwap</span><span class="p">,</span> <span class="n">ask_volume</span> <span class="o">=</span> <span class="n">_side_vwap_and_volume</span><span class="p">(</span><span class="n">book</span><span class="p">,</span> <span class="s2">"ask"</span><span class="p">,</span> <span class="n">levels</span><span class="p">)</span>
+    <span class="c1"># Each side's VWAP is weighted by the volume on the OTHER side, like the microprice.</span>
+    <span class="c1"># If either side is empty its VWAP is NaN, so the answer is NaN too.</span>
+    <span class="n">weighted</span> <span class="o">=</span> <span class="p">(</span><span class="n">bid_vwap</span> <span class="o">*</span> <span class="n">ask_volume</span> <span class="o">+</span> <span class="n">ask_vwap</span> <span class="o">*</span> <span class="n">bid_volume</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">bid_volume</span> <span class="o">+</span> <span class="n">ask_volume</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">weighted</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">book</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"weighted_vwap_mid"</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.max_volume_mid" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">max_volume_mid</span>
+
+
+<a href="#systematic.orderbook.max_volume_mid" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">max_volume_mid</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Halfway between the bid level with the most volume and the ask level with the most volume.</p>
+<p>Why you'd use it: small orders often sit one tick in front of the big ones,
+so the best bid and ask (and the mid) change every time a 2-unit order
+appears or disappears. The biggest resting orders usually belong to market
+makers and move less. Their midpoint is a steadier "fair price". People
+also call it the wall mid or the popular mid.</p>
+<p>It is the price of the bid level with the largest volume plus the price
+of the ask level with the largest volume, divided by 2.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame with any number of levels.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of prices. NaN where a side is empty.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>If two levels tie for the largest volume, the one closer to the top of
+the book is used.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>With only one visible level per side it is just the mid. And if the
+biggest order is far from the top (a stale order deep in the book),
+this price can sit far from where anything trades.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">fair</span> <span class="o">=</span> <span class="n">max_volume_mid</span><span class="p">(</span><span class="n">book</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span>
+<span class="normal">274</span>
+<span class="normal">275</span>
+<span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">max_volume_mid</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Halfway between the bid level with the most volume and the ask level with the most volume.</span>
+
+<span class="sd">    Why you'd use it: small orders often sit one tick in front of the big ones,</span>
+<span class="sd">    so the best bid and ask (and the mid) change every time a 2-unit order</span>
+<span class="sd">    appears or disappears. The biggest resting orders usually belong to market</span>
+<span class="sd">    makers and move less. Their midpoint is a steadier "fair price". People</span>
+<span class="sd">    also call it the wall mid or the popular mid.</span>
+
+<span class="sd">    It is the price of the bid level with the largest volume plus the price</span>
+<span class="sd">    of the ask level with the largest volume, divided by 2.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame with any number of levels.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of prices. NaN where a side is empty.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        If two levels tie for the largest volume, the one closer to the top of</span>
+<span class="sd">        the book is used.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        With only one visible level per side it is just the mid. And if the</span>
+<span class="sd">        biggest order is far from the top (a stale order deep in the book),</span>
+<span class="sd">        this price can sit far from where anything trades.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; fair = max_volume_mid(book)</span>
+<span class="sd">    """</span>
+    <span class="n">side_prices</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"bid"</span><span class="p">,</span> <span class="s2">"ask"</span><span class="p">):</span>
+        <span class="n">level_numbers</span> <span class="o">=</span> <span class="n">_level_numbers</span><span class="p">(</span><span class="n">book</span><span class="p">,</span> <span class="n">side</span><span class="p">)</span>
+        <span class="n">prices</span> <span class="o">=</span> <span class="n">book</span><span class="p">[[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">side</span><span class="si">}</span><span class="s2">_price_</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">level_numbers</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+        <span class="n">volumes</span> <span class="o">=</span> <span class="n">book</span><span class="p">[[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">side</span><span class="si">}</span><span class="s2">_volume_</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">level_numbers</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+        <span class="c1"># An empty level must never win, so give it a volume of -1.</span>
+        <span class="n">volumes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">prices</span><span class="p">)</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">volumes</span><span class="p">),</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">volumes</span><span class="p">)</span>
+        <span class="c1"># For every row, the column number of the largest volume (the first one if there is a tie).</span>
+        <span class="n">biggest_level</span> <span class="o">=</span> <span class="n">volumes</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># Pick that column's price in every row.</span>
+        <span class="n">side_prices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">prices</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">book</span><span class="p">)),</span> <span class="n">biggest_level</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">((</span><span class="n">side_prices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">side_prices</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">book</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"max_volume_mid"</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.trade_vwap" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">trade_vwap</span>
+
+
+<a href="#systematic.orderbook.trade_vwap" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">trade_vwap</span><span class="p">(</span>
+    <span class="n">trade_prices</span><span class="p">:</span> <span class="n">Series</span><span class="p">,</span> <span class="n">trade_volumes</span><span class="p">:</span> <span class="n">Series</span><span class="p">,</span> <span class="n">window</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The classic VWAP: the average price actually paid over the last <code>window</code> trades.</p>
+<p>Why you'd use it: every other function here uses orders that are still
+<em>waiting</em>. This one uses trades that <em>happened</em>. It answers "what did
+people really pay recently?", and it is the usual benchmark for judging
+whether you bought or sold at a good price.</p>
+<p>It is the sum of price times quantity over the last <code>window</code> trades,
+divided by the sum of the quantities.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>trade_prices</code>
+            </td>
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a Series of trade prices, one row per trade (or per time bar).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>trade_volumes</code>
+            </td>
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a Series of traded quantities, same index as <code>trade_prices</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>window</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>how many past rows to include, counting the current one.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series of VWAPs, same index. NaN for the first <code>window - 1</code> rows and</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>wherever the window's total volume is 0.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>No trades, only a book? Pass a mid price and the level-1 volume to get
+a volume-weighted moving average of the mid instead.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Big trades dominate it, so one large trade at an unusual price moves it a
+lot. It also lags: it is an average of the past <code>window</code> trades.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">recent_vwap</span> <span class="o">=</span> <span class="n">trade_vwap</span><span class="p">(</span><span class="n">trades</span><span class="p">[</span><span class="s2">"price"</span><span class="p">],</span> <span class="n">trades</span><span class="p">[</span><span class="s2">"quantity"</span><span class="p">],</span> <span class="n">window</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">trade_vwap</span><span class="p">(</span><span class="n">trade_prices</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span> <span class="n">trade_volumes</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span> <span class="n">window</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""The classic VWAP: the average price actually paid over the last `window` trades.</span>
+
+<span class="sd">    Why you'd use it: every other function here uses orders that are still</span>
+<span class="sd">    *waiting*. This one uses trades that *happened*. It answers "what did</span>
+<span class="sd">    people really pay recently?", and it is the usual benchmark for judging</span>
+<span class="sd">    whether you bought or sold at a good price.</span>
+
+<span class="sd">    It is the sum of price times quantity over the last `window` trades,</span>
+<span class="sd">    divided by the sum of the quantities.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        trade_prices: a Series of trade prices, one row per trade (or per time bar).</span>
+<span class="sd">        trade_volumes: a Series of traded quantities, same index as `trade_prices`.</span>
+<span class="sd">        window: how many past rows to include, counting the current one.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series of VWAPs, same index. NaN for the first `window - 1` rows and</span>
+<span class="sd">        wherever the window's total volume is 0.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        No trades, only a book? Pass a mid price and the level-1 volume to get</span>
+<span class="sd">        a volume-weighted moving average of the mid instead.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Big trades dominate it, so one large trade at an unusual price moves it a</span>
+<span class="sd">        lot. It also lags: it is an average of the past `window` trades.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; recent_vwap = trade_vwap(trades["price"], trades["quantity"], window=20)</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">window</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"window must be at least 1, got </span><span class="si">{</span><span class="n">window</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">trade_prices</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">trade_volumes</span><span class="o">.</span><span class="n">index</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"trade_prices and trade_volumes must have the same index: one price and one volume per row"</span><span class="p">)</span>
+    <span class="n">traded_value</span> <span class="o">=</span> <span class="p">(</span><span class="n">trade_prices</span> <span class="o">*</span> <span class="n">trade_volumes</span><span class="p">)</span><span class="o">.</span><span class="n">rolling</span><span class="p">(</span><span class="n">window</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">traded_volume</span> <span class="o">=</span> <span class="n">trade_volumes</span><span class="o">.</span><span class="n">rolling</span><span class="p">(</span><span class="n">window</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="c1"># A window with no volume has no average price: give NaN, not a division by zero.</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">traded_value</span> <span class="o">/</span> <span class="n">traded_volume</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">traded_volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"trade_vwap"</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.orderbook.book_imbalance" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">book_imbalance</span>
+
+
+<a href="#systematic.orderbook.book_imbalance" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">book_imbalance</span><span class="p">(</span>
+    <span class="n">book</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">,</span> <span class="n">levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>How lopsided the book is: +1 = all volume on the bid, -1 = all on the ask.</p>
+<p>Why you'd use it: lots of buyers waiting and few sellers often means the
+price is about to go up. Imbalance is one of the most common short-term
+features in market making and in ML models built on order books.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>book</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>order book DataFrame.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>levels</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>how many levels to add up on each side. 1 = just the top.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A Series between <span class="arithmatex">\(-1\)</span> and <span class="arithmatex">\(+1\)</span>: bid volume minus ask volume, divided by</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="pandas.Series">Series</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>their total, with the volumes summed over <code>levels</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>If you only have trades (no book), a similar idea is the trade-sign
+imbalance: buy volume minus sell volume, divided by total volume, over a window.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>It's a short-term signal. Over minutes or days it predicts very little,
+so don't use it for a daily strategy.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">imb</span> <span class="o">=</span> <span class="n">book_imbalance</span><span class="p">(</span><span class="n">book</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/orderbook.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span>
+<span class="normal">359</span>
+<span class="normal">360</span>
+<span class="normal">361</span>
+<span class="normal">362</span>
+<span class="normal">363</span>
+<span class="normal">364</span>
+<span class="normal">365</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">book_imbalance</span><span class="p">(</span><span class="n">book</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""How lopsided the book is: +1 = all volume on the bid, -1 = all on the ask.</span>
+
+<span class="sd">    Why you'd use it: lots of buyers waiting and few sellers often means the</span>
+<span class="sd">    price is about to go up. Imbalance is one of the most common short-term</span>
+<span class="sd">    features in market making and in ML models built on order books.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        book: order book DataFrame.</span>
+<span class="sd">        levels: how many levels to add up on each side. 1 = just the top.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A Series between $-1$ and $+1$: bid volume minus ask volume, divided by</span>
+<span class="sd">        their total, with the volumes summed over `levels`.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        If you only have trades (no book), a similar idea is the trade-sign</span>
+<span class="sd">        imbalance: buy volume minus sell volume, divided by total volume, over a window.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        It's a short-term signal. Over minutes or days it predicts very little,</span>
+<span class="sd">        so don't use it for a daily strategy.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; imb = book_imbalance(book, levels=3)</span>
+<span class="sd">    """</span>
+    <span class="c1"># Add up the volume over the top `levels` levels on each side. Empty levels count as 0.</span>
+    <span class="n">bid_volume</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">book</span><span class="p">[</span><span class="sa">f</span><span class="s2">"bid_volume_</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">levels</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">ask_volume</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">book</span><span class="p">[</span><span class="sa">f</span><span class="s2">"ask_volume_</span><span class="si">{</span><span class="n">level</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">levels</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">total_volume</span> <span class="o">=</span> <span class="n">bid_volume</span> <span class="o">+</span> <span class="n">ask_volume</span>
+    <span class="c1"># Where both sides are empty we can't say anything, so .where() turns those rows into NaN.</span>
+    <span class="k">return</span> <span class="p">((</span><span class="n">bid_volume</span> <span class="o">-</span> <span class="n">ask_volume</span><span class="p">)</span> <span class="o">/</span> <span class="n">total_volume</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">total_volume</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"imbalance"</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.top", "navigation.indexes", "content.code.copy", "toc.follow", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="../../javascripts/tables.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

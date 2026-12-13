@@ -1,0 +1,1029 @@
+# systematic
+
+> A beginner-friendly reference library for statistical arbitrage
+
+`systematic` is a Python reference library for statistical arbitrage: a small package, lecture notebooks and cheat sheets. Site: https://zainalsaffi-dev.github.io/systematic/. Source: https://github.com/ZainAlSaffi-Dev/systematic.
+
+## Who you are helping
+
+The users are traders who are beginners at coding and at research. They are building a Delta-1 statistical arbitrage project and copy function bodies from this library into their own code. When you help one of them:
+
+- Use the real technical term and define it in the same sentence or the next one.
+- Keep code minimal. Call a function of this library before writing a new one. Comment every line that is not obvious.
+- No variable name of 2 characters or fewer. Name things after what they are (`spread`, `hedge_ratio`, `train_prices`).
+- Check a method on made-up data with a known answer (`systematic.data` has generators) before trusting it on real data, and say so when real data shows nothing.
+
+## Rules of the library
+
+- Install: `pip install -r requirements.txt` in a clone of the repository (an editable install with every package pinned by `constraints.txt`). Python 3.11 or newer. Dependencies: numpy, pandas, scipy, statsmodels, scikit-learn, matplotlib, plotly. Do not add others. Lecture 00c also uses numba, which is installed by the `dev` extra. No library function needs it.
+- Every public function takes plain numpy arrays or pandas Series/DataFrames and returns the same. There are no classes to build first.
+- `prices`: a Series (one asset) or a DataFrame (one column per asset, one row per timestamp, the index is the time).
+- `book`: an order book as a DataFrame, one row per timestamp, columns `bid_price_1, bid_volume_1, ask_price_1, ask_volume_1, bid_price_2, ...`. Missing levels are NaN. `systematic.orderbook` turns a book into one price Series. Everything after that works on Series. A new data source means writing one loader that produces these shapes.
+- `positions`: the units you want to hold, same shape as `prices` (+10 is long 10 units, -10 is short 10).
+- A strategy is a function from prices to target positions. The position at row $t$ may use rows $0$ to $t$ only.
+- `backtest.run_backtest` shifts positions forward by one row, so a signal seen at row $t$ trades at the next price. Do not shift positions yourself as well. PnL is in money, not percent, and is never compounded.
+- Never shuffle a time series. Split by time (`validation.train_test_split_time`, `validation.walk_forward_splits`). Fit every parameter (hedge ratio, thresholds, model weights) on the training part only.
+- `shift(-n)` is allowed in one place only: building the prediction target for a model.
+- Every function in `systematic.stats_tests` returns a dict with at least `stat`, `p_value` and `verdict`.
+- Every function in a file under `systematic/backtest/` is also importable from `systematic.backtest`. Charts are in `systematic.backtest.charts`.
+- Docstrings explain in words and hold no formulas. The formulas are in the lectures.
+- Left out on purpose: options, implied volatility and market-making maths.
+
+## What the lectures found, which you must not overstate
+
+- The basket premium in `data/sample/prosperity_basket_day.csv` is not shown to be stationary on the sample day. ADF, Engle-Granger and Johansen agree. Do not say it reverts.
+- The Johansen test reports too high a cointegration rank on finite samples (lecture 02b shows it across random seeds). Do not trust its rank alone.
+- The Granger causality test on the basket sample rejects in one direction. That is not evidence that the basket leads: a same-row link plus bid-ask bounce gives the same rejection, and the predicted move is about a fortieth of the cost of crossing the spread.
+- `data/sample/pair_quotes_10s.csv` and `pair_quotes_5min.csv` are anonymised practice data for two assets called OAK and ELM. About a third of the rows of the 5-minute file are frozen quotes (267 of 819 sessions). With them removed the Engle-Granger p-value moves from 0.0458 to 0.0641. The pair is borderline in-sample and fails out-of-sample.
+- The backtest in lecture 09 closes 2 trades in the test period and leaves one position open. The lecture decides not to trade the rule on that evidence. The CUSUM and Hansen break tests also reject on made-up pairs with a fixed hedge ratio, so no structural break is claimed.
+
+# Lecture digests
+
+## 00 Python crash course
+Imports used everywhere: `np`, `pd`, `plt`, and `from systematic import data` (each module is one `.py` file in `systematic/`).
+Every library test returns a dict; every synthetic generator in `systematic.data` takes a `seed` so quoted results reproduce.
+Repo rules taught here: simple returns are `prices[1:] / prices[:-1] - 1`; `np.std` divides by $n$, pandas by $n - 1$; detect NaN with `np.isnan` or `.isna()`; a random walk (`start + np.cumsum(steps)`) is the no-edge benchmark.
+Start here covers Jupyter itself: a notebook is an `.ipynb` file of Markdown cells and code cells; the kernel runs the code cells and keeps every name until it is restarted, so results depend on run order. Restart the kernel and run all cells before trusting a number. The first code cell prints the Python and library versions as an environment check.
+
+## 00b pandas crash course
+Repo is on pandas 3 (copy-on-write): write with `.loc`, never chained assignment. Results are shown with `display(...)`; names are longer than 2 characters.
+`shift(-1)` is look-ahead except in an ML target; never `bfill` a signal.
+Section 10 (files too big for memory, e.g. a year of 10-second quotes, about 3 million rows) practises on `pair_quotes_10s.csv` (9,010 rows): `usecols`, `dtype` `float32` (repair with `.astype("float64").round(2)`), `chunksize` with running totals, and carrying the last $k$ rows across chunk boundaries for `diff` or `rolling`.
+
+## 00c Fast code: vectorisation, Numba and loading data
+Covers: timing code, why a Python loop is slow, array calls in place of loops, Numba `@njit` for loops with state, `prange` across threads, constant-time rolling updates, faster loading.
+Terms: run time = total seconds for a job; latency = seconds from one input to its output; Amdahl's law = speeding up a share $f$ of a job by $k$ leaves $T((1-f) + f/k)$, at most $1/(1-f)$ faster; vectorisation = the loop over rows runs inside compiled numpy or pandas code; state = row $t$ needs the answer of row $t-1$; JIT compilation = Numba compiles a function at its first call, for the argument types of that call.
+Method:
+1. Time the stages with `time.perf_counter` (shortest of several runs). Work on the largest stage.
+2. No state: `np.diff`, `np.where`, `cumsum`, `rolling`. Never `iterrows`, `apply(axis=1)`, `.loc` per cell or `pd.concat` inside a loop.
+3. State (the loop in `band_state_machine`): copy the loop into an `@njit` function on `float64` arrays, pandas at the edges: `.to_numpy(dtype=float)` in, `pd.Series(..., index=...)` out.
+4. Call once before timing. Keep argument types fixed: `2` and `2.0` compile two versions. `cache=True` belongs in a `.py` module. Avoid `fastmath=True`: price data holds NaN.
+5. Independent runs: `@njit(parallel=True)` with `prange` over runs, never over time. Limit threads with `numba.set_num_threads` on a shared machine.
+6. One new row: update the window sum $S_1$ and sum of squares $S_2$; $\bar{x} = S_1/w$, $s^2 = (S_2 - S_1^2/w)/(w-1)$. Rebuild the sums regularly.
+7. Loading: `usecols`, then a binary copy (`to_pickle`, `np.save`). `chunksize` limits memory and is not faster.
+8. Check each fast version against the slow one with `np.allclose(..., equal_nan=True)`.
+Calls:
+```python
+import numpy as np
+from numba import njit
+from systematic import data, signals
+
+
+@njit
+def held_profit(prices, positions):
+    total = 0.0
+    for row in range(1, len(prices)):
+        total += positions[row - 1] * (prices[row] - prices[row - 1])
+    return total
+
+
+spread = data.ou_process(5000, half_life=50, seed=0)
+score_values = signals.zscore(spread, window=100).to_numpy()
+positions = np.where(score_values > 2.0, -1.0, np.where(score_values < -2.0, 1.0, 0.0))
+compiled_total = held_profit(spread.to_numpy(), positions)
+array_total = (positions[:-1] * np.diff(spread.to_numpy())).sum()
+print(np.isclose(compiled_total, array_total))
+```
+Breaks when: the first Numba call is timed; a Series or DataFrame is passed to `@njit` (`TypingError`); `prange` runs over a loop with state; a rule with state is replaced by the memoryless `np.where` rule; running sums lose digits on large values with small variance; a pickle from someone else is loaded; decimals are compared with `==`.
+On the sample data: timings change per run and machine. Made-up 500,000-row spread: the library band rule takes about 140 milliseconds as a Python loop and about 0.40 compiled (about 360 times faster), after a first call of about 90. `pair_quotes_10s.csv` (9,010 rows): the whole job takes about 3.7 milliseconds, so compiling is not worth doing for one run. Numba is in the `dev` extra; no library function needs it.
+
+## 01 Data and order books
+Covers: turning an order book (columns `bid_price_i, bid_volume_i, ask_price_i, ask_volume_i`, NaN = empty level) into one price per timestamp, building the `prices` table, and the PICNIC_BASKET1 premium.
+Terms: level = one price on one side, level 1 = best; mid $m_t = (b_t + a_t)/2$; spread $s_t = a_t - b_t$, round trip costs $s_t$, one aggressive trade $s_t/2$; microprice $\mu_t = (b_t V^a_t + a_t V^b_t)/(V^b_t + V^a_t) = m_t + \tfrac{s_t}{2} I_t$, leans to the thin side; imbalance $I_t = (V^b_t - V^a_t)/(V^b_t + V^a_t)$ in $[-1, 1]$; VWAP mid = average of the two side VWAPs over all levels; weighted VWAP mid = microprice weighting on side VWAPs and total volumes; max-volume mid = midpoint of the largest-volume level per side; trade VWAP = money traded over units traded in the last $w$ trades; basket premium = basket mid minus $\sum_j w_j m_{j,t}$ with definition weights.
+Method:
+1. Load a book, drop rows with $s_t \le 0$ (crossed book = bad data).
+2. Default price is the mid. Microprice or imbalance for next-tick decisions only. Multi-level prices when size sits below level 1. Grade each price per product: corr(lean, next mid change), error versus next mid.
+3. `pd.DataFrame` of per-product mids gives the `prices` table.
+4. Basket premium, then `adf_test` (null: unit root). p below 0.05: evidence of stationarity; otherwise no evidence it reverts.
+5. Check methods on planted data, then a random walk, then real data. New layouts: `rename` columns only.
+Calls:
+```python
+import pandas as pd
+from systematic import data, orderbook, signals, stats_tests
+path = data.SAMPLE_DIR / "prosperity_basket_day.csv"
+products = ["PICNIC_BASKET1", "CROISSANTS", "JAMS", "DJEMBES"]
+books = {product: data.load_order_book(path, product) for product in products}
+book = books["CROISSANTS"]
+book = book[orderbook.spread(book) > 0]
+mid = orderbook.mid_price(book)
+lean = orderbook.microprice(book) - mid
+print(lean.corr(mid.shift(-1) - mid))  # grading only, not a signal
+imbalance = orderbook.book_imbalance(book, levels=1)
+depth_price = orderbook.weighted_vwap_mid(book, levels=None)
+prices = pd.DataFrame({product: orderbook.mid_price(books[product]) for product in products})
+premium = signals.basket_spread(prices, {"CROISSANTS": 6, "JAMS": 3, "DJEMBES": 1}, etf_column="PICNIC_BASKET1")
+print(stats_tests.adf_test(premium)["p_value"])
+```
+Breaks when: fills assumed at the mid; microprice or imbalance used as a slow signal; full-sample mean used as fair level (look-ahead); regression weights in place of basket weights; basket trade's four spreads ignored (11 price units of half spreads to open); Prosperity days mixed without a combined index (timestamps restart at 0).
+On the sample data: CROISSANTS 2,000 snapshots, second level in 20.3% (bid) and 23.55% (ask), spread 1 in 1,555 and 2 in 445. Microprice lean corr with next mid change 0.3144, imbalance 0.3142; as a forecast the mid has the smallest error (0.148). PICNIC_BASKET1: level-1 microprice worst (corr 0.074), multi-level prices beat the mid (error about 3.00 versus 3.112). Premium mean $-54.97$, range $-131$ to $61$, crosses its mean 31 times, ADF p-value 0.719: not shown to be stationary.
+
+## 02a Hypothesis tests and stationarity
+Covers: p-values, errors and power; stationarity and unit roots; the ADF and KPSS tests and how to combine them.
+Terms: null $H_0$ = the no-effect claim tested; p-value = probability under $H_0$ of a statistic at least this extreme, not the probability $H_0$ is true; type I error = rejecting a true $H_0$ (rate at most $\alpha$); power = chance of rejecting when a given effect is real; stationary = constant mean, finite constant variance, autocovariance depends only on the lag; unit root = AR(1) with $\phi = 1$, a random walk, variance $t\,\sigma_\varepsilon^2$; half-life = $\ln 0.5 / \ln \phi$.
+Method:
+1. ADF regresses $\Delta y_t$ on $y_{t-1}$ plus lagged changes (lags by AIC, max from the Schwert rule). $H_0$: unit root ($\gamma = \phi - 1 = 0$). Reject when p < 0.05: evidence of mean reversion. Its statistic follows the Dickey-Fuller distribution (5% point $-2.86$), not the t-table ($-1.65$).
+2. KPSS: $H_0$: stationary. A small p-value is evidence AGAINST stationarity; `rejects_null` has the opposite sense to `adf_test`. The p-value is only tabulated between 0.01 and 0.10: when `p_value_is_bound` is True, 0.01 means at most 0.01, 0.1 means at least 0.1.
+3. `stationarity_check` gives a quadrant: ADF rejects and KPSS does not = stationary (go to half-life and backtest); ADF fails and KPSS rejects = unit root (use returns or find a cointegrated partner); both reject = conflicting (often a level shift, plot it); neither rejects = low power (usually too little data, not proof of stationarity).
+Calls:
+```python
+from systematic import data, orderbook
+from systematic import stats_tests
+spread = data.ou_process(1000, half_life=20, seed=1)
+adf = stats_tests.adf_test(spread)        # stat, p_value, rejects_null, verdict, n_lags_used, critical_values
+kpss = stats_tests.kpss_test(spread)      # same keys plus p_value_is_bound
+both = stats_tests.stationarity_check(spread)
+print(adf["p_value"], kpss["p_value"], kpss["p_value_is_bound"], both["quadrant"])
+```
+Breaks when: ADF without lags on tick data (bouncing random walks rejected 38% of the time, 6.0% with AIC lags); slow reversion (500 points, ADF rejects 71% at half-life 20, 24% at 50, 10% at 100); a structural break fools both tests; reading a large ADF p-value as proof of a random walk; ADF on a spread whose hedge ratio came from the same data (use Engle-Granger, 02b); ADF on returns says nothing about prices.
+On the sample data: Prosperity basket premium (PICNIC_BASKET1 minus 6 CROISSANTS, 3 JAMS, 1 DJEMBES, 2,000 ticks): ADF $\tau = -1.09$, 1 lag, p 0.719; KPSS $\eta = 5.19$, p at most 0.01; quadrant unit root; half-life estimate 257 ticks. No evidence it reverts on this day. Planted half-life 20 series: ADF p 0.0016, quadrant stationary.
+
+## 02b Cointegration
+Covers: spurious regression; Engle-Granger for two assets; Johansen for several; a borderline real pair.
+Terms: spurious regression = a "significant" OLS slope between unrelated random walks; $I(1)$ = has a unit root but its changes are stationary; cointegrated = two or more $I(1)$ prices with a mix $A_t - \beta B_t$ that is stationary; hedge ratio $\beta$ = units of B per unit of A; VECM = $\Delta X_t = c + \Pi X_{t-1} + \sum_i \Gamma_i \Delta X_{t-i} + \varepsilon_t$ with $\Pi = \alpha\beta^\top$; rank $r$ of $\Pi$ = number of independent stationary mixes; $\alpha$ = adjustment speeds.
+Method:
+1. Never judge a pair by correlation or a levels regression: 91% of independent random-walk pairs give $|t| > 1.96$ in levels (4.8% in changes); unrelated pairs can show correlation 0.90.
+2. Engle-Granger: OLS of A on B for $\hat\beta$, then ADF on the residual. $H_0$: no cointegration. Reject when p < 0.05. Critical values are stricter than ADF (5% about $-3.34$, not $-2.86$) because OLS made the residual look stationary; plain ADF on that residual gave 14% false positives, Engle-Granger 6%.
+3. Plain ADF is correct only when the weights are fixed in advance (basket definition), not fitted.
+4. Johansen: test rank 0, then rank at most 1, and so on; the rank is the FIRST row whose trace statistic is at or below its 95% critical value. `p_value` is NaN. Rank 0 means the weights are noise; rank $N$ means each series looks stationary alone, not cointegration. The last row uses 8.19 (squared Dickey-Fuller), not 3.84.
+Calls:
+```python
+from systematic import data
+from systematic import stats_tests
+pair = data.cointegrated_pair(1000, hedge_ratio=1.5, seed=0)
+engle_granger = stats_tests.engle_granger_test(pair["A"], pair["B"])
+print(engle_granger["p_value"], engle_granger["hedge_ratio"], engle_granger["naive_adf_p_value"])
+basket = data.etf_basket(1000, seed=2)[["ETF", "X", "Y", "Z"]]
+johansen = stats_tests.johansen_test(basket, det_order=0, k_ar_diff=1)
+print(johansen["rank"], johansen["trace_stats"], johansen["critical_values_95"], johansen["hedge_weights"])
+print(stats_tests.stationarity_check(johansen["spread"])["quadrant"])
+```
+Breaks when: order matters (A on B differs from B on A; put the asset you hold one unit of first); the hedge ratio is fitted on the whole sample, so backtesting on it is look-ahead (fit on a training window); cointegration can break; Johansen over-detects the rank on finite samples (true rank 1 on 8 `etf_basket` seeds: 3, 2, 1, 2, 1, 1, 1, 1), so trust the first vector more than the rank and check its `spread` with `stationarity_check`; `k_ar_diff=0` raises ValueError.
+On the sample data: planted pair $\hat\beta = 1.479$ (true 1.5), p 0.0076 (naive ADF 0.0015). Prosperity basket vs component value: p 0.37, hedge ratio $-0.150$, meaningless. Johansen on the four Prosperity mids: rank 0 (30.9 below 47.9). ADF, Engle-Granger and Johansen agree: one day does not show the basket tied to its components. OAK and ELM (anonymised practice data, 25,383 5-minute rows): Engle-Granger hedge ratio 0.8334, p 0.0458 (plain ADF 0.0120), Johansen rank 1 (18.2499 vs 15.4943), borderline; with frozen rows removed (lecture 09) p becomes 0.0641.
+
+## 02c Diagnostics and multiple testing
+Covers: Hurst, variance ratio, Ljung-Box, Jarque-Bera; Benjamini-Hochberg; the pair screen and the tradeable-spread flow.
+Terms: Hurst $H$ = slope of log std of $\tau$-step moves against $\log\tau$, 0.5 random walk, below 0.5 mean-reverting, no p-value; variance ratio $VR(q)$ = variance of $q$-step moves over $q$ times 1-step variance, 1 under a random walk; Ljung-Box $Q$ = weighted sum of squared autocorrelations up to lag $h$, compared with $\chi^2_h$; excess kurtosis = kurtosis minus 3, above 0 means fat tails; FDR = expected fraction of false discoveries among kept results.
+Method:
+1. Variance ratio: $H_0$ random walk. Reject and $VR < 1$ = reversal at horizon $q$ (default 10); `p_value` is the heteroskedasticity-robust $z^*$ (13.0% vs 4.8% false rejections under switching volatility).
+2. Ljung-Box: $H_0$ no autocorrelation up to `lags` (default Schwert rule). Run on changes or residuals, never levels; gives no direction. Jarque-Bera: $H_0$ normal.
+3. Many tests: count every test run. Use `benjamini_hochberg`; rank $k$ passes if $p_{(k)} \le kq/m$, keep all ranks up to the largest pass. Bonferroni ($\alpha/m$) loses real effects.
+4. Flow: cointegration test, BH if screened, `stationarity_check` ("stationary" only), half-life fits holding period and under a tenth of the sample, Hurst below 0.5 and VR below 1, then out-of-sample backtest with costs.
+Calls:
+```python
+import numpy as np
+from systematic import data
+from systematic import stats_tests
+spread = data.ou_process(1000, half_life=20, seed=1)
+print(stats_tests.hurst_exponent(spread, max_lag=50)["hurst"], stats_tests.variance_ratio_test(spread, lag=10)["variance_ratio"])
+changes = spread.diff().dropna()
+print(stats_tests.ljung_box_test(changes)["p_value"], stats_tests.normality_test(changes)["excess_kurtosis"])
+panel = data.load_price_panel(data.SAMPLE_DIR / "algothon_prices.csv")
+battery = stats_tests.run_test_battery(np.log(panel))
+print(stats_tests.benjamini_hochberg(battery["adf_p_value"], fdr=0.05)["n_discoveries"])
+pairs = stats_tests.find_cointegrated_pairs(panel[panel.columns[1:21]], fdr=0.10)
+print(pairs[pairs["passes_fdr"]])
+```
+Breaks when: Hurst slope of std multiplied by 2 (random walk reads 1.11); Hurst on returns; Hurst on 50 random walks ranges 0.36 to 0.59; scanning VR lags and reporting the best; Ljung-Box or Jarque-Bera on levels; price changes on a price that doubles fake autocorrelation and fat tails (use log returns); correcting only over kept tests; checking a spread on the rows that fitted its hedge ratio; `kpss_p_value` small means NOT stationary.
+On the sample data: 45 of 1,000 random walks pass ADF at 0.05, 0 survive BH. Planted mix: raw keeps 138 (40 false), BH 85 (2 false). Prosperity premium: Hurst 0.47, $VR(10) = 0.70$ with p 0.0001 (short-term reversal, not a stable mean; still unit root). Algothon battery on log prices: 45 unit root, 4 conflicting, 2 low power; nothing survives BH in any column. Pair screen of 190 pairs: 8 raw passes (9.5 expected), only AENO/NWIG survives FDR 0.10 (adjusted p 0.0004, hedge ratio 0.9048, half-life 3.5117); hedge ratio 0.65 in the first half, 0.88 in the second; with the first-half ratio the second-half spread is unit root (ADF p 0.14).
+
+## 02d ACF, PACF and ARIMA
+Covers: lag-by-lag memory; fitting and checking ARIMA; forecasts; the Granger test (section 13); `plots.plot_series_summary` (section 14).
+Terms: autocorrelation at lag $k$ = sum of deviation times deviation $k$ rows earlier over the sum of squared deviations; band = $\pm 1.96/\sqrt{n}$, 1 bar in 20 outside on white noise; PACF at lag $k$ = weight on lag $k$ with shorter lags included; MA($q$) = weights on past shocks; ARIMA($p$, $d$, $q$) = ARMA on the series differenced $d$ times; ARIMA(1, 0, 0) = the OU model; BIC = $m \ln n - 2\ln L$, lower is better.
+Method:
+1. Choose $d$ with ADF: prices 1, a cointegrated spread 0. ACF near $-0.5$ at lag 1 after differencing = one difference too many.
+2. AR($p$): ACF tails off, PACF cuts off after $p$. MA($q$): the reverse. ARMA: both tail off. Price: ACF near 1 at every lag.
+3. Fit orders 0 to 2, keep the lowest BIC (on 20 white-noise series AIC picked a model 4 times, BIC never); gaps under about 2 do not separate models; residuals must pass Ljung-Box; a weight whose interval contains 0 is not shown.
+4. A one-row forecast explains $1 - \sigma^2/\text{variance}$ ($\rho_1^2$ for an AR(1)). Compare the predicted move with the half spread.
+5. Granger: $H_0$ every driver weight is 0 (driver's past adds nothing beyond the target's own). Small p = helps predict, not causes. Test both directions, on changes; read `extra_r_squared` for size.
+Calls:
+```python
+import matplotlib
+matplotlib.use("Agg")
+from statsmodels.tsa.arima.model import ARIMA
+from systematic import data, orderbook, plots
+from systematic import stats_tests
+spread = data.ou_process(1000, half_life=20, seed=1)
+fitted = ARIMA(spread.to_numpy(), order=(1, 0, 0)).fit()
+print(fitted.params, fitted.conf_int(), fitted.bic, stats_tests.ljung_box_test(fitted.resid)["p_value"])
+book_path = data.SAMPLE_DIR / "prosperity_basket_day.csv"
+mids = {name: orderbook.mid_price(data.load_order_book(book_path, name)) for name in ["PICNIC_BASKET1", "CROISSANTS", "JAMS", "DJEMBES"]}
+basket = mids["PICNIC_BASKET1"].diff().dropna()
+contents = (6 * mids["CROISSANTS"] + 3 * mids["JAMS"] + mids["DJEMBES"]).diff().dropna()
+granger = stats_tests.granger_causality_test(contents, basket, lags=1)
+summary = plots.plot_series_summary(basket, lags=20, window=50)
+print(granger["p_value"], granger["extra_r_squared"], summary.loc["excess kurtosis", "value"])
+```
+Breaks when: Granger on price levels (unrelated walks rejected 18.8%); same-row link plus recording error rejects 95.5% with no lead; fitting and judging on the same rows; `plot_series_summary` on a price without `from_prices=True`; its histogram and kurtosis are not valid on tick changes.
+On the sample data: planted AR(2) 0.5, 0.3 fitted as 0.5175, 0.2859. AENO daily returns: BIC and AIC choose (0, 0), Ljung-Box p 0.0517, no usable memory. CROISSANTS tick changes: ACF $-0.1688$ at lag 1, MA(1) predicted move 0.0552 vs half spread 0.6112. AENO/NWIG spread: AR(1) weight 0.8214 (`fit_ou` 0.8209). Basket past predicts contents changes: p 0.0013, extra share 0.0051; reverse p 0.0608. Predicted move 0.17 vs cost 6.71, about a fortieth. Same-row link plus bid-ask bounce gives the same rejection; no lead is claimed.
+
+## 03 Pairs trading with Bollinger bands
+Covers: the full pairs trade on a spread $A_t - \hat\beta B_t$: hedge ratio by OLS, rolling z-score and Bollinger bands, an entry/exit state machine, share sizing, and the checks that expose a false edge.
+Terms: hedge ratio $\hat\beta$ = OLS slope of A on B, $\mathrm{Cov}(A,B)/\mathrm{Var}(B)$, fitted on price levels, not symmetric (B on A is not $1/\hat\beta$); spread = $A_t - \hat\beta B_t$, the value of long 1 A, short $\hat\beta$ B; z-score = (spread minus rolling mean) over rolling std, window $w$; Bollinger bands = rolling mean $\pm k$ rolling std, the same rule as $|z| > k$; hysteresis = separate entry and exit levels; control group = the same procedure run on pairs the screen rejected.
+Method:
+1. Split in time; fit everything on train. Test the pair with `engle_granger_test` (lecture 02b).
+2. `ols_hedge_ratio(train A, train B)`, passed in as a number. A negative ratio for co-moving assets means the fit is junk.
+3. `pairs_bollinger`: rolling z-score of the spread into `band_state_machine`: flat and $z > z_{entry}$ go short ($-1$); $z < -z_{entry}$ go long; close a short at $z \le z_{exit}$, a long at $z \ge -z_{exit}$; flip if it crosses the far band; NaN keeps state. Needs $z_{entry} > z_{exit} \ge 0$.
+4. Shares: A $= u q_t$, B $= -\hat\beta u q_t$; PnL equals held spreads times the change in spread.
+5. Many pairs: `find_cointegrated_pairs` on train rows (Benjamini-Hochberg), then compare top-ranked with bottom-ranked pairs, then walk-forward (`rolling_hedge_ratio` for the hedge).
+Calls:
+```python
+from systematic import backtest, data, signals, stats_tests, strategies, validation
+
+pair = data.cointegrated_pair(2000, hedge_ratio=1.5, half_life=20, seed=0)
+train, test = validation.train_test_split_time(pair, train_frac=0.5)
+print(stats_tests.engle_granger_test(train["A"], train["B"])["verdict"])
+hedge_ratio = signals.ols_hedge_ratio(train["A"], train["B"])
+positions = strategies.pairs_bollinger(test, "A", "B", hedge_ratio=hedge_ratio,
+                                       window=50, entry_z=2.0, exit_z=0.5)
+result = backtest.run_backtest(test, positions, cost_bps=1)
+print(backtest.performance_metrics(result["pnl"].iloc[50:]))
+```
+Breaks when: wrong-sign hedge ($A + \hat\beta B$, from `abs()` of a ratio) gives a random walk; `hedge_ratio=None` fits on the traded rows (look-ahead); window too short: $|z| \le (w-1)/\sqrt{w}$, so $w \le 5$ never reaches 2; no stop-loss; trends; constant patches give infinite $z$; warm-up rows counted; returns measured on net instead of gross value; screening without correction or control group.
+On the sample data: planted pair (seed 0): $\hat\beta = 1.479$ (true 1.5); state machine 21 trades vs 38 memoryless; test `total_pnl` 49.79, `sharpe` 1.468. Wrong sign: spread std 36.61 vs 3.57, ADF p 0.72, loses 12.91. Test-fitted ratio 1.441 inflates PnL to 58.6. Algothon: 1,225 pairs, 67 with $p < 0.05$ (61 by luck), 0 pass FDR. SMAH/ILVX $\hat\beta = 1.449$, test Sharpe 2.78, but bottom-20 pairs returned 5.1% vs 0.2% for top-20, so the screen is not the source; walk-forward Sharpe 0.47.
+
+## 04 Ornstein-Uhlenbeck
+Covers: the OU (mean-reverting AR(1)) model of a spread, fitted by OLS of today on yesterday, giving a mean, a half-life and an equilibrium std for constant bands and holding times.
+Terms: AR(1) = $X_t = c + \phi X_{t-1} + \varepsilon_t$; persistence $\phi$ = share of the gap from the mean kept each row ($\phi = 1$ is a random walk); mean $\mu = c/(1-\phi)$; OU SDE = $dX_t = \theta(\mu - X_t)dt + \sigma dW_t$, sampled per row it is the AR(1) with $\phi = e^{-\theta}$; half-life $h = -\ln 2/\ln\phi$ rows; equilibrium std $\sigma_{eq} = \sigma_\varepsilon/\sqrt{1-\phi^2}$; shock size $\sigma_\varepsilon$ = residual std (`sigma`); OU z-score = $(X_t - \mu)/\sigma_{eq}$.
+Method:
+1. Run ADF first; `fit_ou` alone cannot tell $\phi$ = 0.99 from 1.
+2. `ou.fit_ou(train_spread)` on train only (needs at least 10 values, no NaNs). $\phi \ge 1$ gives `half_life` inf, `mean` nan; $\phi \le 0$ gives `half_life` 0.
+3. Accept only a half-life well under a third of the sample (want 10 to 20 half-lives) and shorter than you can hold.
+4. Bands: `ou_bands` gives $\mu \pm k\sigma_{eq}$, constant. Trade `ou_zscore` with `band_state_machine` (exit 0), or `pairs_ou` on two legs.
+5. Expected holding time $h\log_2(z_{in}/z_{out})$; exit 0 gives infinity, use e.g. 0.25.
+6. Check: `simulate_ou` with the fit's `sigma` (not `equilibrium_std`) should look like the real spread.
+Calls:
+```python
+from systematic import backtest, data, ou, stats_tests, strategies
+
+spread = data.ou_process(5000, half_life=20, mean=3.0, vol=1.0, seed=1)
+train_spread, test_spread = spread.iloc[:2500], spread.iloc[2500:]
+print(stats_tests.adf_test(train_spread)["verdict"])
+train_fit = ou.fit_ou(train_spread)  # mean, persistence, half_life, sigma, equilibrium_std
+print(ou.ou_bands(train_spread, entry_std=2.0, exit_std=0.0))
+print(ou.expected_holding_time(2.0, 0.25, train_fit["half_life"]))
+test_zscore = ou.ou_zscore(test_spread, train_fit)
+spread_position = strategies.band_state_machine(test_zscore, entry=2.0, exit=0.0)
+result = backtest.run_backtest(test_spread, spread_position, cost_bps=0.0)
+print(result["pnl"].sum())
+```
+Breaks when: fit on the traded rows; $-\ln 2/(\phi - 1)$ used for the half-life (always too long: +5% at $\phi = 0.9$, +39% at 0.5); half-life units mixed (rows, not days); $\sigma$ per $\sqrt{time}$ confused with per-row $\sigma_\varepsilon$; bands from $\sigma_\varepsilon$; dropping NaNs joins non-adjacent rows; fixed $\mu$ kept after the mean shifts; bps costs charged on a spread's level (can be near 0 or negative).
+On the sample data: planted spread ($h$ 20, $\mu$ 3): $\hat\phi$ 0.967, $h$ 20.59, `sigma` 1.001, $\hat\mu$ 2.57 (least precise), `equilibrium_std` 3.922 vs 3.864 true. Random walk: $\hat\phi$ 0.9996, $h$ 1,547 (finite, Dickey-Fuller bias). Test half: 6.2% of rows outside OU bands vs 10.8% for Bollinger (window 50); 14 trades, median 34 rows vs 60 expected, PnL 111.4. SMAH - 1.449 ILVX: train $h$ 4.56 days, $\sigma_{eq}$ 2.273; test refit $h$ 6.2 but test Engle-Granger p 0.139, not confirmed. Prosperity basket premium: $\hat\phi$ 0.9973, $h$ 257 ticks of 2,000, ADF p 0.72: not stationary, not tradeable.
+
+## 05 Basket and ETF arbitrage
+Covers: creation/redemption arbitrage, basket NAV and premium, the no-arbitrage cost band, hedged vs unhedged trades, z-score and cost-band rules, rebuilding an index.
+Terms: recipe = units $w_i$ of each component per ETF share (units, not money); NAV = $\sum_i w_i P_{i,t}$, the fair value; premium = ETF price minus NAV (negative is a discount); authorised participant (AP) = firm allowed to swap components for a new ETF share (creation) or a share for components (redemption); all-in cost $c_t = s_{ETF,t} + \sum_i w_i s_{i,t} + f$ with $s$ = half-spread, $f$ = issuer fee; no-arbitrage band = $|premium_t| \le c_t$.
+Method:
+1. Creation/redemption: premium $> c$: buy components at ask, create, sell ETF at bid; premium $< -c$: buy ETF, redeem, sell components; else no trade. Profit $|premium| - c$.
+2. Without AP rights both legs stay open until the premium shrinks. Hedge: component position $= -w_i \times$ ETF position, so PnL $= q\,\Delta premium$.
+3. Use the published recipe, not a regression. Test the premium with `adf_test` and `ou.half_life` before trading.
+4. `basket_arbitrage`: rolling z-score of the premium (default window 200, entry 2, exit 0.5) into `band_state_machine`; absorbs a constant offset.
+5. `creation_redemption_arbitrage`: mispricing = premium minus `fair_premium` against band `creation_cost`, exit 0, always hedged; fit `fair_premium` on train only.
+Calls:
+```python
+from systematic import backtest, data, ou, signals, stats_tests, strategies
+
+weights = {"X": 6.0, "Y": 3.0, "Z": 1.0}
+fake = data.etf_basket(2000, weights, half_life=10, mispricing_vol=1.0, seed=0)
+premium = signals.basket_spread(fake, weights, "ETF")  # ETF minus NAV
+print(stats_tests.adf_test(premium)["verdict"], ou.half_life(premium))
+hedged = strategies.basket_arbitrage(fake, weights, "ETF", window=200, entry_z=2.0,
+                                     exit_z=0.5, hedge_components=True)
+result = backtest.run_backtest(fake, hedged, cost_bps=0)
+print(backtest.performance_metrics(result["pnl"].iloc[200:]))
+band_positions = strategies.creation_redemption_arbitrage(fake, weights, "ETF",
+                                                          creation_cost=2.0, fair_premium=0.0)
+```
+Breaks when: only the ETF leg is traded (market bet); money weights or regression weights; `fair_premium=0` with an offset holds one side; window too short ($|z| \le (L-1)/\sqrt{L}$); costs not counted on every leg; mid used instead of bid/ask.
+On the sample data: fake ETF: half-life 10.3 (planted 10), hedge removes 98% of PnL variance; hedged makes 93.07 (Sharpe 1.78), unhedged loses 27.02. Prosperity `PICNIC_BASKET1` (6 CROISSANTS, 3 JAMS, 1 DJEMBES): tick-0 premium $-90$, $c_0 = 12$, mean cost 11.35; mean premium about $-55$, ADF p 0.72, half-life 257 ticks; `PICNIC_BASKET2` p 0.54. Not shown to be stationary. Hedging removes only about 4% of variance. `basket_arbitrage` on `PICNIC_BASKET1` hedged: 173 at 0 bp, $-147$ at 1 bp. Offset moved from $-87.4$ (first half) to $-22.5$; cost band lost 33.94 with `fair_premium=0` and 140.93 with the train mean. `ALGO` rebuilt within 0.0076: no trades.
+
+## 06 Backtesting
+Covers: how `backtest.run_backtest` books PnL from target positions, costs and limits; the `backtest.performance_metrics` numbers; the perfect-foresight ceiling.
+Terms: position $q_t$ = signed units held after trading at row $t$; trade = $q_t - q_{t-1}$, with $q_{-1}=0$; look-ahead bias = a decision using data not available when it was made; basis point (bp) = $1/10\,000$; turnover = $|q_t - q_{t-1}|\,p_t$, money traded; max drawdown = worst fall of equity below its running peak (peak floored at 0); capture ratio = strategy PnL over ceiling PnL.
+Method:
+1. A strategy returns target positions, same shape as prices, from rows up to $t$ only. NaN positions are refused: `.fillna(0)`.
+2. Booking: clip to $\pm$`max_position` per asset, then $\text{PnL}_t = q_{t-1}(p_t - p_{t-1}) - |q_t - q_{t-1}|\,p_t\,c/10\,000$, $c$ = `cost_bps`. The one-row shift is inside. Equity is the cumsum in money, never compounded. Columns: `gross_pnl`, `cost`, `pnl`, `equity`, `turnover`.
+3. Set `cost_bps` at least the half-spread in bp of the mid.
+4. Score after the longest rolling window. Keys: `total_pnl`, `mean_pnl`, `std_pnl` (ddof 1), `sharpe` $=\sqrt{N}\bar{x}/s$ with $N$ = `periods_per_year` (0 if $s=0$), `max_drawdown` (positive), `hit_rate` (positive share of nonzero-PnL rows), `n_periods`. Turnover: sum the `turnover` column.
+5. Tick data: `periods_per_year` = ticks per day (10,000 for Prosperity), a daily Sharpe. Daily Sharpe above 3 or 4: look for a missing shift. $\sqrt{N}$ assumes independent rows; autocorrelated PnL inflates it.
+Calls:
+```python
+import numpy as np
+import pandas as pd
+from systematic import backtest, data, signals
+pair = data.cointegrated_pair(2000, hedge_ratio=1.5, seed=0)
+spread_zscore = signals.zscore(pair["A"] - 1.5 * pair["B"], 100)
+spread_units = pd.Series(np.nan, index=pair.index)
+spread_units[spread_zscore > 2.0] = -1.0
+spread_units[spread_zscore < -2.0] = 1.0
+spread_units[spread_zscore.abs() < 0.5] = 0.0
+spread_units = spread_units.ffill().fillna(0.0)
+positions = pd.DataFrame({"A": spread_units, "B": -1.5 * spread_units})
+result = backtest.run_backtest(pair, positions, cost_bps=1)
+metrics = backtest.performance_metrics(result["pnl"].iloc[100:], periods_per_year=252)
+legs = backtest.per_asset_pnl(pair, positions, cost_bps=1).sum()
+ceiling = backtest.perfect_foresight_positions(pair, max_position=1.0)
+```
+Breaks when: positions shifted again before the call (one row late); the signal uses `shift(-1)`, `center=True` or a full-sample mean; trades passed as positions; zero costs; per-asset `max_position` breaks a hedge ratio; per-order fees (not modelled); one `cost_bps` for legs with different spreads; legs judged alone; hedge ratio or window chosen on the same data.
+On the sample data: follow-the-last-move on a random walk: equity -7.9 honest, 782.4 without the shift (the sum of absolute moves). Planted pair at 1 bp: 78.12, Sharpe 1.16, max drawdown 12.19, hit rate 0.544, 1,900 rows; 79.39, 73.07, 54.11 at 0, 5, 20 bp; 1.6% of a ceiling of 5,004.3. Prosperity basket, window 200: 173.0 at 0 bp (daily Sharpe 3.79), -147.0 at 1 bp (-2.93); the window was picked in-sample.
+
+## 06b The backtest dashboard
+Covers: the tables `trade_log`, `round_trips` and `decision_log`, the optional log, the report of `backtest.run_full_backtest`, the plotly charts in `backtest.charts` and the HTML dashboard.
+Terms: trade log = one row per trade; round trip = one trade from entry to exit, ending when the position returns to flat or changes sign; decision log = one row per timestamp with price, target, held and traded units and PnL; Sharpe interval = a 95% range for the Sharpe ratio from a block bootstrap of the PnL rows.
+Method:
+1. The three tables follow the booking of `run_backtest` (lecture 06), so their totals equal its totals.
+2. `backtest.set_logging(True)` prints one line per function call, `every_trade=True` adds one line per trade row, and `set_logging(False)` switches it off.
+3. The report is a dict with the keys `result`, `metrics`, `sharpe_interval` (`sharpe`, `ci_low`, `ci_high`, `prob_positive`, `block_length`), `trades`, `round_trips`, `asset_pnl`, `log`, `prices`, `positions`, `signals`, `settings`. Every row given is scored, so slice all inputs to start after the warm-up.
+4. For a hedged pair, run `round_trips` on the spread with the spread units to get one row per trade. Costs come from the report.
+5. Read a report in this order: the Sharpe interval (if it contains 0, stop), PnL before costs against costs, then the average winning against the average losing spread round trip.
+6. Each function in `charts` returns one plotly Figure. `save_dashboard` writes a report to one HTML file, `show_dashboard` draws it in the notebook, and `report_from_pnl` makes a report from a PnL series alone.
+Calls:
+```python
+import pandas as pd
+from systematic import backtest, data, signals, strategies
+from systematic.backtest import charts
+pair = data.cointegrated_pair(2000, hedge_ratio=1.5, seed=0)
+spread = (pair["A"] - 1.5 * pair["B"]).rename("spread")
+spread_zscore = signals.zscore(spread, 100).rename("zscore")
+spread_units = strategies.band_state_machine(spread_zscore, 2.0, 0.5)
+positions = pd.DataFrame({"A": spread_units, "B": -1.5 * spread_units})
+report = backtest.run_full_backtest(pair, positions, signals=spread_zscore, cost_bps=1)
+spread_trips = backtest.round_trips(spread, spread_units)
+figure = charts.equity_chart(report["result"]["pnl"], report["result"]["gross_pnl"])
+late_report = backtest.report_from_pnl(report["result"]["pnl"].iloc[100:])
+```
+Breaks when: a strategy is judged by its share of winning round trips; per-leg round trips of a hedged pair are read as trade results; `target` and `pnl` on one decision-log row are read as cause and effect (the PnL comes from `held`); the signal passed is not the one the strategy used; warm-up rows are scored; Sharpe ratios with different `periods_per_year` are compared.
+On the sample data: planted pair at 1 bp: total 78.122, Sharpe 1.135 on all rows and 1.164 from row 100, interval 0.474 to 1.767, 26 of 27 spread round trips won. Two random walks: total -72.345, interval -1.176 to 0.084, 11 of 18 round trips won. Prosperity basket, window 200: 173.0 before costs, 320.004 of costs, total -147.004, interval -6.189 to 0.667, so no evidence of a profitable strategy.
+
+## 07 Validation
+Covers: selection luck, time-ordered splits, grid search, walk-forward with embargo, block bootstrap intervals, paired bootstrap, Monte Carlo on resampled prices. Purging is not taught.
+Terms: in-sample = data used for any choice; out-of-sample = data no choice saw; multiple testing = trying $k$ options and reporting the best; Bonferroni = use confidence $1 - 0.05/k$; embargo = rows skipped between train and test; block bootstrap = resample runs of $b$ consecutive rows, keeping autocorrelation inside each run.
+Method:
+1. No-edge Sharpe noise: $\text{sd}(\hat{S}) \approx \sqrt{N/n}$. Compare a winner with the best of $k$ coin flips.
+2. Never shuffle: a shuffled test row has a nearly equal train neighbour. Use `validation.train_test_split_time` (first `train_frac` of rows).
+3. `validation.grid_search` picks the winner on train (`warmup` rows unscored) and runs it on test once. A sharp peak or a winner on the grid edge is suspect.
+4. `validation.walk_forward_backtest`: rolling or `expanding=True` folds; stitched out-of-sample PnL in `["pnl"]`, fold table in `["folds"]`. Read `train_metric`: a grid returns a winner even when all lose.
+5. Embargo $e \ge H$ when a target looks $H$ rows ahead (`embargo=` in `walk_forward_splits`).
+6. i.i.d. bootstrap understates the spread by $\sqrt{(1+\phi)/(1-\phi)}$ on an AR(1). Block length $n^{1/3}$ (`choose_block_length`). Interval includes 0: no edge shown.
+7. Compare two settings with `backtest.paired_bootstrap` (same blocks for both); `prob_a_beats_b` of 0.97 or more is decent evidence.
+Calls:
+```python
+import numpy as np
+import pandas as pd
+from systematic import backtest, data, signals, validation
+def pair_strategy(prices, window=100, entry=2.0):
+    spread_zscore = signals.zscore(prices["A"] - 1.5 * prices["B"], window)
+    units = pd.Series(np.nan, index=prices.index)
+    units[spread_zscore > entry] = -1.0
+    units[spread_zscore < -entry] = 1.0
+    units[spread_zscore.abs() < 0.5] = 0.0
+    units = units.ffill().fillna(0.0)
+    return pd.DataFrame({"A": units, "B": -1.5 * units})
+pair = data.cointegrated_pair(2000, hedge_ratio=1.5, seed=0)
+grid = {"window": [50, 100, 200], "entry": [1.5, 2.0, 2.5]}
+walk = validation.walk_forward_backtest(pair_strategy, grid, pair, train_len=500,
+                                        test_len=250, cost_bps=1, warmup=200)
+interval = backtest.bootstrap_sharpe_ci(walk["pnl"])
+```
+Breaks when: sklearn `train_test_split` (shuffles by default); tweaking after seeing test; reporting the winner's in-sample number; anything fitted on all rows; i.i.d. bootstrap on autocorrelated PnL; very short test folds (costs understated); Monte Carlo block joins break cointegration (pessimistic for pairs).
+On the sample data: best of 100 coin flips: Sharpe 2.03 on 500 rows, -1.09 on the next 500. Shuffled split error 0.81 against 15.72 time-ordered. Grid on two random walks: train 1.58, test -0.47. Planted pair: walk-forward 0.93 against 1.41 in-sample; interval 0.19 to 1.61; window 100 vs 50 `prob_a_beats_b` 0.53. Prosperity basket at 1 bp: every fold's train Sharpe negative, loss 132.95, daily Sharpe -3.62, interval -7.93 to 0.36; at 0 bp 43.50, interval -3.27 to 5.52.
+
+## 08a ML foundations and linear models
+Covers: features, target, $R^2$, IC, hit rate, leakage, walk-forward; OLS, ridge, lasso (regression) and logistic regression (classification).
+Terms: feature = value known at row $t$; target = forward return $y_t = P_{t+h}/P_t - 1$; IC = Spearman rank correlation of forecast and realised return; edge = hit rate minus $\max(\pi_{\text{up}}, 1-\pi_{\text{up}})$, $\pi_{\text{up}}$ the share of up rows; leakage = test information reaching training.
+Method:
+1. Predict returns, never prices: on levels $R^2 \approx 1 - \sigma^2_{\text{step}}/\text{Var}(P)$ for any model.
+2. `ml.make_target` is the only `shift(-h)` (`kind="classification"`: sign, zero moves dropped). `ml.make_lag_features` uses rows up to $t$: `return_lag_k`, `zscore_20`, `volatility_20`, optional `imbalance`. Align with `ml.align_features_and_target`, not two `dropna()`.
+3. Score with `ml.walk_forward_predict`, `embargo >= horizon - 1`.
+4. Regression: IC, noise band $\pm 2/\sqrt{N}$. Classification: `ml.classification_report_simple` keys `hit_rate`, `always_up_hit_rate`, `edge`.
+5. OLS $\hat\beta = (X^\top X)^{-1}X^\top y$: weak linear signal, few features; unstable when features correlate. Ridge adds $\lambda\sum\beta_j^2$, shrinks, never zero (many correlated features). Lasso adds $\lambda\sum|\beta_j|$, zeroes weak weights (few features matter). Logistic: weighted sum = log-odds of up, log loss, `C` is the inverse penalty. `get_model` standardises inside a pipeline.
+Calls:
+```python
+from systematic import data, ml, orderbook
+book = data.load_order_book(data.SAMPLE_DIR / "prosperity_basket_day.csv", "CROISSANTS")
+mid = orderbook.mid_price(book)
+lagged = ml.make_lag_features(mid, imbalance=orderbook.book_imbalance(book))
+features, target = ml.align_features_and_target(lagged, ml.make_target(mid, horizon=1))
+predictions = ml.walk_forward_predict(ml.get_model("ridge"), features, target,
+                                      train_len=800, test_len=200)
+rank_correlation = ml.information_coefficient(predictions, target.loc[predictions.index])
+up_features, up_target = ml.align_features_and_target(
+    lagged, ml.make_target(mid, kind="classification"))
+directions = ml.walk_forward_predict(ml.get_model("logistic"), up_features, up_target,
+                                     train_len=300, test_len=50)
+report = ml.classification_report_simple(directions, up_target.loc[directions.index])
+```
+Breaks when: sklearn `train_test_split` shuffles; a feature uses `shift(-k)`, `center=True` or a full-sample statistic; scaler or $\lambda$ fitted on all rows; raw coefficients compared across units; overlapping targets shrink effective $N$; high IC read as profit.
+On the sample data: random walk levels, shuffled split: $R^2$ 0.9962, persistence 0.9963; on returns -0.0084. Planted AR(1), $\phi = 0.15$: OLS slope 0.151; linear, ridge, lasso IC 0.12, hit rate 0.532 to 0.535 against a bar of 0.514; true-model IC 0.136. Shuffled split IC 0.467 on a random walk (walk-forward -0.009). CROISSANTS ridge IC 0.317, mostly `imbalance`, but predicted move 0.04 against a half-spread of 0.50: not tradeable by crossing. Logistic, 200 test moves: hit rate 0.715, always-up 0.435.
+
+## 08b Nonlinear models, PCA and trading the forecast
+Covers: trees, bias-variance, random forests, gradient boosting, SVM/SVR (regression and classification), PCA (unsupervised), forecasts as backtested positions.
+Terms: impurity = SSE (regression) or Gini $1 - \sum_c q_c^2$ (classification) of a leaf; test error = bias$^2$ + variance (forecast spread across training sets) + noise; bagging = trees on bootstrap samples, averaged; boosting = $F_m = F_{m-1} + \eta h_m$, each tree fitted to residuals; hinge loss = $\max(0, 1 - y_t z_t)$; PCA = eigenvectors of the return covariance $\Sigma v = \lambda v$; residual return = return minus the $K$-factor part.
+Method:
+1. Start with ridge or logistic. Switch to trees only if they beat linear out of sample by more than $2/\sqrt{N}$.
+2. Trees: limit `max_depth` and `min_samples_leaf`. Suit thresholds and interactions, not smooth linear effects.
+3. Forest variance $\rho\sigma^2 + (1-\rho)\sigma^2/B$: more trees stop helping at the $\rho\sigma^2$ floor.
+4. Boosting: low $\eta$; on returns later trees fit noise. `early_stopping=False` (else a shuffled 10% holdout).
+5. SVM/SVR (RBF kernel) need standardised features and target; slow past about 10,000 rows.
+6. PCA via `ml.pca_factors` on returns, fitted with `train_len` only; keep factors until the explained-variance bars flatten.
+7. `ml.predictions_to_positions` then `backtest.run_backtest` with `cost_bps`; choose `threshold` on training rows.
+Calls:
+```python
+from systematic import backtest, data, ml, signals
+prices = data.random_walk(3000, start=1000.0, seed=3)
+features, target = ml.align_features_and_target(ml.make_lag_features(prices), ml.make_target(prices))
+predictions = ml.walk_forward_predict(ml.get_model("random_forest_regression"), features,
+                                      target, train_len=1000, test_len=250)
+positions = ml.predictions_to_positions(predictions, threshold=0.0, max_position=1)
+result = backtest.run_backtest(prices.loc[positions.index], positions, cost_bps=10)
+panel = data.load_price_panel(data.SAMPLE_DIR / "algothon_prices.csv")
+stock_returns = signals.simple_returns(panel).dropna().drop(columns="ALGO")
+factors = ml.pca_factors(stock_returns, n_components=10, train_len=250)
+residuals = factors["residual_returns"]
+```
+Breaks when: unlimited trees (variance near the noise); out-of-bag score on time series (leaks); tuning $\eta$, $C$, $\gamma$ or the threshold on test rows; SVR $\epsilon = 0.1$ on unscaled returns; PCA on prices or fitted on all days; reporting the best of ten models; no costs.
+On the sample data: planted AR(1) IC: linear, ridge, lasso 0.12, forest 0.081, SVR 0.077, boosting 0.049 (no hit-rate edge). Bias-variance ($10^{-6}$): linear variance 0.49, unlimited tree 99.70, forest of 50 of them 47.20. CROISSANTS IC: linear, ridge 0.317, forest 0.300, boosting 0.291, SVR 0.225; nothing nonlinear beats linear. Algothon: factor 1 explains 19.0%, correlates 0.985 with `ALGO` on unseen days; average pair correlation 0.200 falls to -0.017 after 10 factors. Planted linear forecast: Sharpe 1.61 at 0 bp, 0.21 at 10 bp; threshold 0.002 made it worse (0.06). CROISSANTS ridge: gross 75.0, cost 432.6 at 1.16 bp, net -357.6.
+
+## 09 Case study: pair research
+Covers: one complete research study of the OAK/ELM pair (anonymised practice data; prices, dates and sizes altered), in four parts: the data, the diagnosis, the model and the trade, judging the work. The lecture writes its own event-driven backtest at quoted prices and sizes and does not import `systematic.backtest`.
+Terms: session = block of rows with no gap longer than one bar; frozen quote = row where neither mid changed; locked quote = bid equal to ask; Engle-Granger = ADF on a fitted spread with critical values that allow for the fit; innovation = observation minus the filter's prediction.
+Method:
+1. Data checks: sorted, no missing or duplicate rows, step sizes, sessions (`session_labels`, defined in lecture 09 section 3.4). Drop locked rows. Plot price against row number: a flat session passed every numeric check and only the chart exposed it.
+2. Frozen quotes: `frozen_share` per session; drop sessions above 0.5 (`load_clean_mids`, section 4.1). Never compute a return across a session break.
+3. Diagnosis: ADF and KPSS on each price, then `engle_granger_test`. A plain ADF on a fitted spread is the wrong test (too lenient). Confirm with `johansen_test`. Check residuals: Ljung-Box, Jarque-Bera, ARCH-LM, Granger, break tests.
+4. Model and trade: fit OU on the 70% train rows, set entry and exit levels by optimal stopping, backtest on the test rows only.
+5. Judge: repeat at other bar sizes and on each half; decide.
+Calls:
+```python
+import pandas as pd
+from systematic import data, ou, stats_tests
+quotes = pd.read_csv(data.SAMPLE_DIR / "pair_quotes_5min.csv", parse_dates=["Time"], index_col="Time")
+mids = pd.DataFrame({asset: (quotes[asset + "_BID"] + quotes[asset + "_ASK"]) / 2 for asset in ("ELM", "OAK")})
+possible = (quotes["OAK_ASK"] > quotes["OAK_BID"]) & (quotes["ELM_ASK"] > quotes["ELM_BID"])
+live = mids[possible]
+session = (live.index.to_series().diff().dt.total_seconds() > 300).cumsum()
+unchanged_share = (live.diff() == 0).all(axis=1).groupby(session).mean()
+clean = live[~session.isin(unchanged_share[unchanged_share > 0.5].index)]
+result = stats_tests.engle_granger_test(clean["ELM"], clean["OAK"])
+johansen = stats_tests.johansen_test(clean[["ELM", "OAK"]])
+print(result["p_value"], result["hedge_ratio"], ou.half_life(result["spread"]))
+```
+Breaks when: frozen sessions stay in (they fake mean reversion); plain ADF replaces Engle-Granger; returns cross session breaks; levels are tuned on the test rows; break tests are trusted on persistent residuals.
+On the sample data: 267 of 819 sessions are frozen; removing them takes 25,383 rows to 17,070 and the Engle-Granger p-value from 0.0458 to 0.0641 (ratio 0.8365). The first checks missed this; a chart exposed it. Johansen trace 17.53 against 15.49. Spread half-life 531.9 bars, about 44 trading hours. CUSUM and Hansen reject, but they reject on made-up pairs with a fixed ratio too, so no structural break is claimed. Test period: 2 closed trades, both winners (profit 266.8), one position left open. Bars of 5, 10, 30 and 60 minutes give p-values 0.0641, 0.0452, 0.0165 and 0.0420; the two halves give 0.1820 and 0.6648. Borderline in-sample, fails out-of-sample. Decision: do not trade it on this evidence.
+
+## 09b Case study gotchas
+Covers: fourteen mistakes made or nearly made in the lecture 09 pair study (anonymised practice data, OAK and ELM; prices, dates and sizes altered), each shown on the data with the wrong and the right result side by side.
+Terms: frozen session = session where most rows repeat the last quote; locked row = bid equal to ask; trading hour = hour inside a session, not a clock hour; inverted hedge = OAK-on-ELM slope turned around, which is not the ELM-on-OAK slope.
+Method:
+1. Parse dates on load; keep prices float64 (float32 gives relative errors up to 0.026297).
+2. Build the time grid from sessions, not a 24-hour clock (a 24-hour grid calls 0.791 of it missing).
+3. Drop sessions with frozen share above 0.5 (`session_labels`, `frozen_share`, `load_clean_mids` are defined in lecture 09 sections 3.4 and 4.1).
+4. Flag outliers with z-scores inside sessions only; compute returns within a session.
+5. Drop locked rows before measuring spreads or correlation.
+6. Fit the hedge ratio; never assume 1.
+7. Test a fitted spread with Engle-Granger, not a plain ADF (same statistic, stricter critical value).
+8. Convert a half-life in bars to trading hours and trading days.
+9. Treat a significant Granger result with a tiny predicted move as useless.
+10. Repeat every test at other bar sizes and in both directions before believing one p-value.
+Calls:
+```python
+import pandas as pd
+from systematic import data, ou, signals, stats_tests
+quotes = pd.read_csv(data.SAMPLE_DIR / "pair_quotes_5min.csv", parse_dates=["Time"], index_col="Time")
+possible = (quotes["OAK_ASK"] > quotes["OAK_BID"]) & (quotes["ELM_ASK"] > quotes["ELM_BID"])
+mids = pd.DataFrame({asset: (quotes[asset + "_BID"] + quotes[asset + "_ASK"]) / 2 for asset in ("ELM", "OAK")})[possible]
+session = (mids.index.to_series().diff().dt.total_seconds() > 300).cumsum()
+unchanged_share = (mids.diff() == 0).all(axis=1).groupby(session).mean()
+clean = mids[~session.isin(unchanged_share[unchanged_share > 0.5].index)]
+engle_granger = stats_tests.engle_granger_test(clean["ELM"], clean["OAK"])
+wrong_p_value = stats_tests.adf_test(engle_granger["spread"])["p_value"]
+ratio_one_p_value = stats_tests.adf_test(signals.make_spread(clean["ELM"], clean["OAK"], 1.0))["p_value"]
+inverted_hedge = 1 / signals.ols_hedge_ratio(clean["OAK"], clean["ELM"])
+half_life_hours = ou.half_life(engle_granger["spread"]) * 5 / 60
+```
+Breaks when: any of the above is skipped; the commonest is trusting one test at one bar size in one direction.
+On the sample data: 267 of 819 sessions are frozen; with them the zero-return share is 0.3275 (0.0151 cleaned) and the Engle-Granger p-value 0.0458 (0.0641 cleaned). Plain ADF on the fitted spread: $-3.2360$ against $-2.8617$, p 0.0180; Engle-Granger: $-3.2361$ against $-3.3365$, p 0.0641. Ratio 1 gives ADF p 0.343. Half-life 531.9 rows is 44.3 trading hours, 8.9 trading days. Inverted hedge 0.8761 against Johansen 0.7518. Granger p 1.93e-05, but the predicted move is 2.78e-06 against a half spread of 4.91e-05. Across bar sizes and directions, 3 of 6 Engle-Granger p-values are below 0.05.
+
+## A1 PCA factor stat arb
+Covers: splitting many assets' returns into a few common factors by PCA, keeping only factors above the noise edge, and trading the residual each asset has left after the factors (eigenportfolio stat arb).
+Terms: eigenvalue = variance carried by one principal component of the correlation matrix; Marchenko-Pastur edge = largest eigenvalue pure noise reaches for $N$ assets and $T$ days, $(1 + \sqrt{N/T})^2$; factor = component above the edge; residual = return minus the part the factors explain; eigenportfolio signal = z-score of an asset's cumulative residual over a rolling window.
+Method:
+1. Drop any index column (it is a mix of the others), compute log returns.
+2. `count_factors(returns)`: number of eigenvalues above `marchenko_pastur_edge(n_assets, n_days)`. An eigenvalue above 1 is not evidence of a factor.
+3. Check on a planted panel (known factor count) and on pure noise (should give 0).
+4. `eigenportfolio_signal(prices, n_factors, window)` refits on past rows only. Hold minus the clipped z-score; size by price so each asset carries similar money.
+5. Backtest several (factors, window) settings; call an edge real only if it holds across them.
+Calls:
+```python
+import numpy as np
+from systematic import data
+from systematic.advanced import factors
+from systematic.backtest import run_backtest, performance_metrics
+panel = data.load_price_panel(data.SAMPLE_DIR / "algothon_prices.csv").drop(columns="ALGO")
+returns = np.log(panel).diff().dropna()
+n_days, n_assets = returns.shape
+edge = factors.marchenko_pastur_edge(n_assets, n_days)
+n_factors = factors.count_factors(returns)
+residuals = factors.pca_residuals(returns, n_factors)
+signal = factors.eigenportfolio_signal(panel, n_factors=1, window=60)
+positions = -signal.clip(-3, 3) * 100 / panel
+metrics = performance_metrics(run_backtest(panel, positions.fillna(0))["pnl"])
+```
+Breaks when: the index stays in the panel; PCA is fitted on the full history (look-ahead); the window is shorter than the number of assets; eigenvalues above 1 are counted as factors; the sign of an eigenvector is read as meaningful; positions are equal units instead of equal money; fat tails inflate the top eigenvalue.
+On the sample data: 499 returns of 50 assets (the dropped `ALGO` column is an index of the other 50; its return correlation with their average is 0.993). Top eigenvalues 10.61, 2.82, 1.95, 1.27 against an edge of 1.733, so 3 factors (2 on the first 250 days, edge 2.094); the market factor carries 21% of the variance. On noise with $T = 500$ the largest eigenvalue crosses the edge 7.0% of the time. Planted 3 factors are found as 3, noise as 0. Synthetic signal Sharpe 5.95 on OU residuals against $-0.56$ on random walks. Real panel, no costs: Sharpe 0.70 (1 factor, window 60), $-0.05$ (1, 100), 0.28 (3, 60), 0.20 (3, 100). No robust edge.
+
+## A2 VECM error correction
+Covers: the vector error correction model (VECM) for two or more cointegrated prices: which combinations are stationary ($\beta$), how fast each asset corrects towards them ($\alpha$), and a trading signal from the model's forecast of each asset's next change.
+Terms: cointegration rank $r$ = number of independent stationary combinations; $\beta$ (`hedge_portfolios`) = weights of each stationary combination, normalised to an identity block; $\alpha$ (`adjustment_speeds`) = how much each asset moves per unit of spread, negative on the asset that corrects; $\Pi = \alpha\beta^\top$ = the matrix that links today's spread to tomorrow's changes; $c$ (`constants`) = minus the long-run level of each spread.
+Method:
+1. Check each price is a random walk (ADF does not reject), then find the rank with `johansen_test` (trace statistic above the 95% critical value means reject "rank at most $r$").
+2. `fit_vecm(prices, rank)` gives $\beta$, $\alpha$, $c$ and the spreads. The asset with negative $\alpha$ is the one that does the correcting; $\alpha$ near 0 means it does not respond.
+3. The spread's half-life comes from $\beta^\top\alpha$.
+4. `error_correction_signal(prices, rank, window)` refits on a rolling window of past rows and forecasts each asset's change; trade in the direction of the forecast.
+5. Treat a rank found by Johansen as a candidate: it over-detects on finite samples.
+Calls:
+```python
+from systematic import data, stats_tests
+from systematic.advanced import vecm
+pair = data.cointegrated_pair(n_steps=1000, hedge_ratio=1.5, half_life=20.0, seed=0)
+johansen = stats_tests.johansen_test(pair)
+model = vecm.fit_vecm(pair, rank=johansen["rank"])
+beta, alpha = model["hedge_portfolios"], model["adjustment_speeds"]
+constants, spreads = model["constants"], model["spreads"]
+signal = vecm.error_correction_signal(pair, rank=1, window=250)
+panel = data.load_price_panel(data.SAMPLE_DIR / "algothon_prices.csv").drop(columns="ALGO")
+screen = stats_tests.find_cointegrated_pairs(panel.iloc[:250], fdr=0.10)
+```
+Breaks when: statsmodels VECM with `k_ar_diff=0` misaligns rows (the library uses at least 1 lag in the rank test); the rank is trusted without a planted check; $c$ is read as the level instead of minus the level; a slow speed makes $c$ poorly determined; the signal is fitted on the rows it trades.
+On the sample data: a random walk gives ADF p 0.982; a cointegrated spread gives 0.002 against 0.891 for independent walks. Planted three-asset system: trace 64.67 against 29.80 and 3.78 against 15.49, so rank 1; $\alpha_X$ $-0.126$ (planted $-0.129$); half-life 5.6 (planted 5). For the last null the library compares with 8.19, not 3.84. Over-detection: on 3 independent walks rank of at least 1 is found 7.0% of the time with the library and 9.7% with statsmodels at 0 lags, against a nominal 5%. Signal Sharpe 1.44 on the planted relation, 0.02 on walks. Real panel: of 1,225 pairs screened on the first 250 days only AENO/NWIG passes (adjusted p 0.053655 at 10% FDR); its $\beta$ and $\alpha$ differ between halves, and window 60, 120, 200 give Sharpe 0.17, 3.18, 2.36. A lead, not a result.
+
+## A3 Overfitting statistics
+Covers: telling a Sharpe ratio earned by skill from one found by trying many strategies and keeping the best: PSR, MinTRL, DSR, PBO and CPCV.
+Terms: PSR (probabilistic Sharpe ratio) = probability the true Sharpe is above a benchmark, allowing for sample length, skew and kurtosis; MinTRL (minimum track record length) = rows needed for PSR to reach a confidence level; DSR (deflated Sharpe ratio) = PSR with the benchmark raised to the best Sharpe expected from $N$ trials of noise; PBO (probability of backtest overfitting) = share of train/test splits where the in-sample best is below the median out of sample; CPCV (combinatorial purged cross-validation) = all combinations of test groups, purged and embargoed so no training row overlaps a test label.
+Method:
+1. All functions take per-period Sharpe. An annual benchmark of 1 on daily data is passed as $1/\sqrt{252} = 0.063$.
+2. `probabilistic_sharpe_ratio(pnl, benchmark_sharpe)`: above 0.95 means evidence the Sharpe beats the benchmark.
+3. `deflated_sharpe_ratio(pnl, n_trials)` counting everything tried; a DSR under 0.95 means the search explains the Sharpe.
+4. `probability_of_backtest_overfitting(pnl_matrix, n_blocks)` on the matrix of all tried strategies: near 0 means the in-sample winner holds up; about 0.5 means picking it tells you nothing; above 0.5 means picking it hurts. A single PBO between about 0.3 and 0.7 is not evidence either way.
+5. Score the selection rule on the paths from `combinatorial_purged_cv_splits` and `cpcv_paths`; report the range of path Sharpes.
+Calls:
+```python
+import numpy as np
+import pandas as pd
+from systematic.advanced import overfitting
+generator = np.random.default_rng(0)
+trials = pd.DataFrame(generator.normal(0.0, 1.0, size=(1000, 100)))
+best_pnl = trials[trials.mean().idxmax()]
+psr = overfitting.probabilistic_sharpe_ratio(best_pnl, benchmark_sharpe=0.0)
+dsr = overfitting.deflated_sharpe_ratio(best_pnl, n_trials=100)
+track_record = overfitting.minimum_track_record_length(best_pnl, benchmark_sharpe=1 / np.sqrt(252), confidence=0.95)
+pbo = overfitting.probability_of_backtest_overfitting(trials, n_blocks=10)["pbo"]
+splits = overfitting.combinatorial_purged_cv_splits(1000, n_groups=6, n_test_groups=2, embargo=10)
+paths = overfitting.cpcv_paths(6, 2)
+```
+Breaks when: an annual Sharpe is passed where a per-period one is expected; the trial count leaves out discarded ideas; one PBO is trusted (on noise it ranges 0.08 to 0.86 over 20 seeds); CPCV runs without purging and embargo.
+On the sample data: the best of 100 noise strategies has an annual Sharpe of 1.92 (1.85 expected), PSR 0.996, DSR 0.543. A real edge (daily Sharpe 0.15) deflates to DSR 0.997, 0.872, 0.571, 0.293 at 1, 10, 100, 1000 trials. MinTRL (`minimum_track_record_length`) at annual Sharpe 1 is 2.7 years, at 0.5 it is 10.8. PBO: zero-mean noise 1.000, real edge 0.048. Algothon z-score window search (10 windows, 1.51 years, no costs): best window 10 at Sharpe 1.31 with standard error 0.82, PSR 0.945, DSR 0.893, MinTRL 1.6 years, PBO 0.671, CPCV path Sharpes 0.29 to 1.01. Every window made money (lowest 0.77): reversion may be real, the choice of window is overfit.
+
+## A4 Shrinkage
+Covers: pulling noisy estimates towards a common value to lower total error (James-Stein, Tweedie), and cleaning a covariance matrix (Marchenko-Pastur clipping, Ledoit-Wolf) before building a minimum-variance portfolio.
+Terms: shrinkage = moving each estimate part of the way towards a common target; James-Stein = one shrinkage factor (share of the way moved) for all estimates, set by how spread out they are against the noise; Tweedie = a separate correction for each z-score, read off the shape of the whole set of z-scores; denoised covariance = eigenvalues inside the Marchenko-Pastur noise band replaced by their average; Ledoit-Wolf = covariance pulled towards a scaled identity by an estimated weight $\delta$.
+Method:
+1. The biggest of many noisy estimates overstate their true values; shrink before ranking or sizing.
+2. `james_stein_shrink(estimates, noise_variance)` needs at least 3 estimates and the noise variance. If the sum of squared z-scores is below $(p - 2)\sigma^2$ ($p$ estimates, noise variance $\sigma^2$), their spread is no bigger than noise and every estimate is shrunk to 0.
+3. `tweedie_shrink(z_scores)` assumes each input has noise variance 1: standardise first. It does better than James-Stein when few effects are large (sparse), worse when all are small.
+4. Covariance: `denoise_covariance(returns)` on the training rows, then minimum-variance weights from its inverse. Judge on realised test volatility.
+Calls:
+```python
+import numpy as np
+from systematic import data
+from systematic.advanced import shrinkage
+generator = np.random.default_rng(0)
+true_effects = generator.normal(0.0, 0.5, size=50)
+estimates = true_effects + generator.normal(0.0, 1.0, size=50)
+james_stein = shrinkage.james_stein_shrink(estimates, noise_variance=1.0)
+tweedie = shrinkage.tweedie_shrink(estimates)
+panel = data.load_price_panel(data.SAMPLE_DIR / "algothon_prices.csv").drop(columns="ALGO")
+returns = np.log(panel).diff().dropna()
+denoised = shrinkage.denoise_covariance(returns.iloc[: len(returns) // 2])
+inverse = np.linalg.inv(np.asarray(denoised))
+weights = inverse.sum(axis=1) / inverse.sum()
+```
+Breaks when: z-scores are not standardised before Tweedie; fewer than 3 estimates; the noise variance is guessed; shrinkage is fitted on the test rows; the sample-covariance portfolio's predicted volatility is believed (lowest predicted, it leans on underestimated noise eigenvalues).
+On the sample data: with ideal factor 0.2 the James-Stein factor is 0.154 and mean squared error falls from 1.018 to 0.188. Over 300 repeats (mean squared error), small effects: raw 1.004, James-Stein 0.222, Tweedie 0.361; sparse effects: raw 0.999, James-Stein 0.638, Tweedie 0.359. Real panel: the sum of squared t-statistics is 40.7, below 48, so James-Stein shrinks all means to 0; train and test means correlate at $-0.05$. Covariance on the train half: 2 eigenvalues above the edge, Ledoit-Wolf $\delta$ 0.1052. Realised test daily volatility: sample covariance 0.923% (predicted 0.695%, largest weight 0.317), denoised 0.847% (largest weight 0.232), Ledoit-Wolf 0.885% (0.176), equal weights 1.002%. One split: read it as both help, not as denoised beating Ledoit-Wolf.
+
+## A5 Kalman hedge ratio
+Covers: a Kalman filter that re-estimates a pair's hedge ratio $h_t$ and intercept $c_t$ every row from past rows only, so the spread stays centred when the ratio drifts.
+Terms: state = hidden numbers being tracked, here $[h_t, c_t]$, each a random walk; process noise $Q = \delta I$ (`delta`) = variance of one daily step of each state number; observation noise $R$ (`observation_noise`) = variance of $A_t$ around $h_t B_t + c_t$; innovation $e_t$ (`spread`) = $A_t$ minus the predicted $h_t B_t + c_t$; $S_t$ = innovation variance, `spread_std` its root; gain $K_t$ = share of each surprise added to the state, $K_t = P_{t|t-1} H_t^\top / S_t$.
+Method:
+1. Check the pair is cointegrated on a training period first (lecture 03).
+2. Set $R$ to the OLS spread variance on the training rows. Only $\delta/R$ sets the speed: bigger means a hedge ratio that adapts faster and is noisier.
+3. Run `kalman_hedge_ratio(price_a, price_b, delta, observation_noise)`. Skip the first 10 to 20 rows (warm-up).
+4. Trade the z-score `spread / spread_std`; hold minus the capped z in A and the opposite times `hedge_ratio` in B.
+5. Try a few $\delta$ values; no single one should decide. Deflate the Sharpe for the search (lecture A3) and add costs before trusting its size.
+6. Read hedge ratio and intercept together: with one $\delta$ on both, the relationship can move into the intercept.
+Calls:
+```python
+from systematic import data, signals
+from systematic.advanced import kalman
+from systematic.backtest import run_backtest, performance_metrics
+panel = data.load_price_panel(data.SAMPLE_DIR / "algothon_prices.csv")
+pair = panel[["AENO", "NWIG"]]
+price_a, price_b = pair["AENO"], pair["NWIG"]
+train_hedge = signals.ols_hedge_ratio(price_a.iloc[:250], price_b.iloc[:250])
+noise = float(signals.make_spread(price_a.iloc[:250], price_b.iloc[:250], train_hedge).var())
+filtered = kalman.kalman_hedge_ratio(price_a, price_b, delta=1e-6, observation_noise=noise)
+units_a = (-filtered["spread"] / filtered["spread_std"]).clip(-2, 2) * 10
+positions = pair.assign(AENO=units_a, NWIG=-units_a * filtered["hedge_ratio"]).fillna(0)
+pnl = run_backtest(pair, positions)["pnl"].iloc[250:]
+print(performance_metrics(pnl)["sharpe"])
+```
+Breaks when: warm-up rows are trusted; $\delta$ is too big (any two prices then look like a pair); units are ignored ($\delta$ applies to a unitless ratio and a price-unit intercept); the Kalman smoother is used for signals (it uses future rows); the daily rebalancing of the hedge leg is left out of costs.
+On the sample data: synthetic ratio drifting from 1.0 to 2.0, mean absolute error after day 300: fixed OLS 0.829, rolling OLS 0.265, Kalman 0.068; Sharpe $-0.42$, 0.45, and 1.28, 2.57, 2.58 for $\delta$ of $10^{-6}$, $10^{-5}$, $10^{-4}$. Constant ratio 1.5 with tiny $\delta$: Kalman 1.5004, OLS 1.499. AENO/NWIG: OLS ratio 0.655 on the first 250 days, 0.885 on the last 250. Test half, no costs: fixed OLS Sharpe 0.29, Kalman 1.83 to 2.99 over four $\delta$ values. One pair from a screen over 1,225 pairs. At $\delta = 10^{-4}$ the hedge ratio ends at 0.24 while the intercept swings between 27 and 69 dollars: the intercept absorbs the relationship.
+
+# Function index
+
+### systematic.data
+- load_order_book(path: str | Path, product: str, sep: str=';') -> pd.DataFrame: Load one product's order book from a Prosperity-style CSV.
+- load_price_panel(path: str | Path) -> pd.DataFrame: Load a table of prices: one row per time step, one column per asset.
+- random_walk(n_steps: int=1000, start: float=100.0, vol: float=1.0, seed: int=0) -> pd.Series: A random walk: each step is the last price plus random noise.
+- ou_process(n_steps: int=1000, half_life: float=20.0, mean: float=0.0, vol: float=1.0, seed: int=0) -> pd.Series: An Ornstein-Uhlenbeck (OU) process: a series that keeps getting pulled back to its mean.
+- cointegrated_pair(n_steps: int=1000, hedge_ratio: float=1.5, half_life: float=20.0, seed: int=0) -> pd.DataFrame: Two prices that wander around but stay tied together. The classic pairs trade.
+- etf_basket(n_steps: int=1000, weights: dict[str, float] | None=None, half_life: float=10.0, mispricing_vol: float=1.0, seed: int=0) -> pd.DataFrame: An ETF (a basket) plus the stocks inside it, where the ETF sometimes drifts away from fair value.
+- fake_order_book(mid: pd.Series, half_spread: float=1.0, levels: int=3, tick: float=1.0, seed: int=0) -> pd.DataFrame: Build a fake order book around a mid price.
+
+### systematic.orderbook
+- best_bid(book: pd.DataFrame) -> pd.Series: The highest price anyone is currently willing to buy at.
+- best_ask(book: pd.DataFrame) -> pd.Series: The lowest price anyone is currently willing to sell at.
+- mid_price(book: pd.DataFrame) -> pd.Series: Halfway between the best bid and the best ask. The standard "price" of an asset.
+- spread(book: pd.DataFrame) -> pd.Series: Best ask minus best bid: the cost of crossing the book.
+- microprice(book: pd.DataFrame) -> pd.Series: A mid price that leans towards the side with *less* volume.
+- vwap_mid(book: pd.DataFrame) -> pd.Series: Volume-weighted average price over all visible levels, averaged across bid and ask.
+- weighted_vwap_mid(book: pd.DataFrame, levels: int | None=None) -> pd.Series: The microprice idea on several levels: each side's VWAP, weighted by the *other* side's total volume.
+- max_volume_mid(book: pd.DataFrame) -> pd.Series: Halfway between the bid level with the most volume and the ask level with the most volume.
+- trade_vwap(trade_prices: pd.Series, trade_volumes: pd.Series, window: int) -> pd.Series: The classic VWAP: the average price actually paid over the last `window` trades.
+- book_imbalance(book: pd.DataFrame, levels: int=1) -> pd.Series: How lopsided the book is: +1 = all volume on the bid, -1 = all on the ask.
+
+### systematic.signals
+- zscore(prices: pd.Series, window: int=50) -> pd.Series: How far the price is from its recent average, in standard deviations.
+- simple_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame: The percentage change from one row to the next, as a fraction (0.01 = +1%).
+- log_returns(prices: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame: The change in the log of the price from one row to the next.
+- ema(prices: pd.Series | pd.DataFrame, span: int=20) -> pd.Series | pd.DataFrame: An exponential moving average (EMA): an average where recent prices count more.
+- ema_deviation(prices: pd.Series | pd.DataFrame, span: int=20) -> pd.Series | pd.DataFrame: How far the price is above (+) or below (-) its EMA, in price units.
+- bollinger_bands(prices: pd.Series, window: int=50, n_std: float=2.0) -> pd.DataFrame: A rolling mean with bands `n_std` rolling standard deviations above and below it.
+- ols_hedge_ratio(price_a: pd.Series, price_b: pd.Series) -> float: How many units of B to short for each unit of A you buy, from a regression of A's price on B's.
+- rolling_hedge_ratio(price_a: pd.Series, price_b: pd.Series, window: int=100) -> pd.Series: The OLS hedge ratio refitted every row on the last `window` rows only.
+- make_spread(price_a: pd.Series, price_b: pd.Series, hedge_ratio: float | pd.Series) -> pd.Series: The spread: price of A minus `hedge_ratio` units of B. This is the thing you trade.
+- basket_spread(prices: pd.DataFrame, weights: dict[str, float], etf_column: str='ETF') -> pd.Series: ETF price minus the fair value of what's inside it (the weighted sum of its components).
+
+### systematic.stats_tests
+- adf_test(series, alpha: float=0.05) -> dict: Augmented Dickey-Fuller test: is this series a random walk, or does it come back to a mean?
+- kpss_test(series, alpha: float=0.05) -> dict: KPSS test: the mirror image of ADF. Its null is "this series IS stationary".
+- stationarity_check(series, alpha: float=0.05) -> dict: Run ADF and KPSS together and read off one of four verdicts.
+- engle_granger_test(price_a, price_b, alpha: float=0.05) -> dict: Engle-Granger test: are two wandering prices tied together (cointegrated)?
+- johansen_test(prices: pd.DataFrame, det_order: int=0, k_ar_diff: int=1) -> dict: Johansen trace test: how many independent cointegrating mixes are there among several prices?
+- hurst_exponent(series, max_lag: int=50) -> dict: Hurst exponent: one number for "mean-reverting, random, or trending".
+- variance_ratio_test(series, lag: int=10, alpha: float=0.05) -> dict: Lo-MacKinlay variance ratio test: do moves over `lag` steps add up like a random walk's?
+- ljung_box_test(series, lags: int | None=None, alpha: float=0.05) -> dict: Ljung-Box test: is there autocorrelation left in these returns or residuals?
+- normality_test(series, alpha: float=0.05) -> dict: Jarque-Bera test: do these returns follow a bell curve (a normal distribution)?
+- granger_causality_test(target, driver, lags: int=1, alpha: float=0.05) -> dict: Granger causality test: do past values of one series help predict another?
+- benjamini_hochberg(p_values, fdr: float=0.05) -> dict: Benjamini-Hochberg: which of many test results are real discoveries and not luck?
+- find_cointegrated_pairs(prices: pd.DataFrame, fdr: float=0.1) -> pd.DataFrame: Run Engle-Granger on every pair of columns and keep the ones that survive multiple testing.
+- run_test_battery(prices: pd.DataFrame) -> pd.DataFrame: Run the main tests on every column and put the answers in one table.
+
+### systematic.plots
+- plot_series_summary(series, from_prices: bool=False, lags: int=20, window: int=50, bins: int=50, title: str | None=None) -> pd.DataFrame: Draw one page of charts that describes a series, and return its summary numbers.
+
+### systematic.ou
+- fit_ou(spread: pd.Series) -> dict: Fit the OU model to a spread and get its mean, persistence, half-life and noise size.
+- half_life(spread: pd.Series) -> float: How many steps it takes for half of a gap from the mean to disappear.
+- simulate_ou(n_steps: int, mean: float, persistence: float, sigma: float, start: float | None=None, seed: int=0) -> pd.Series: Make a fake spread from OU parameters, e.g. the ones `fit_ou` gave you.
+- ou_zscore(spread: pd.Series, fit: dict) -> pd.Series: How far the spread is from its OU mean, in units of the OU long-run std.
+- ou_bands(spread: pd.Series, entry_std: float=2.0, exit_std: float=0.0) -> dict: Entry and exit price levels for a spread, set from its OU fit.
+- expected_holding_time(entry_std: float, exit_std: float, half_life: float) -> float: Rough number of steps a trade lasts: how long the *average* path takes to go from entry to exit.
+
+### systematic.strategies
+- band_state_machine(score: pd.Series, entry: float=2.0, exit: float=0.5) -> pd.Series: Turn a score (like a z-score) into +1 / 0 / -1: long, flat or short the thing you're scoring.
+- pairs_bollinger(prices: pd.DataFrame, asset_a: str, asset_b: str, hedge_ratio: float | pd.Series | None=None, window: int=50, entry_z: float=2.0, exit_z: float=0.5, units: float=1.0) -> pd.DataFrame: The classic pairs trade: trade the spread $A - \beta B$ when it leaves its Bollinger bands.
+- pairs_ou(prices: pd.DataFrame, asset_a: str, asset_b: str, hedge_ratio: float, ou_fit: dict, entry_std: float=2.0, exit_std: float=0.0, units: float=1.0) -> pd.DataFrame: The pairs trade with constant bands from an OU fit, instead of rolling Bollinger bands.
+- zscore_reversion(prices: pd.Series | pd.DataFrame, window: int=50, entry_z: float=2.0, exit_z: float=0.5, units: float=1.0) -> pd.Series | pd.DataFrame: Single-asset mean reversion: sell when the price is far above its rolling average, buy when far below.
+- ema_reversion(prices: pd.Series, span: int=20, threshold: float=1.0, units: float=1.0, max_multiple: float=3.0) -> pd.Series: Mean reversion around an EMA, with a position that grows the further the price strays.
+- basket_arbitrage(prices: pd.DataFrame, weights: dict[str, float], etf_column: str, window: int=200, entry_z: float=2.0, exit_z: float=0.5, units: float=1.0, hedge_components: bool=True) -> pd.DataFrame: Trade an ETF (or basket) against the stuff inside it when its premium is unusually big.
+- creation_redemption_arbitrage(prices: pd.DataFrame, weights: dict[str, float], etf_column: str, creation_cost: float, units: float=1.0, fair_premium: float=0.0) -> pd.DataFrame: A SIMPLIFIED model of ETF creation/redemption arbitrage: trade only when the premium beats the cost.
+- inventory_skewed_quotes(fair_value: pd.Series, position: pd.Series | float, max_position: float, half_spread: float=1.0, skew_per_unit: float | None=None) -> pd.DataFrame: Where to put your bid and ask: around fair value, shifted against what you already hold.
+- simulate_market_making(book: pd.DataFrame, fair_value: pd.Series, max_position: float, half_spread: float=1.0, skew_per_unit: float | None=None, order_size: float=1.0) -> pd.DataFrame: A small, honest market-making simulator: quote with skew, get filled when the market crosses you.
+
+### systematic.backtest.engine
+- run_backtest(prices: pd.Series | pd.DataFrame, positions: pd.Series | pd.DataFrame, cost_bps: float=0.0, max_position: float | None=None) -> pd.DataFrame: Replay target positions against prices and book the PnL, row by row.
+- per_asset_pnl(prices: pd.DataFrame, positions: pd.DataFrame, cost_bps: float=0.0, max_position: float | None=None) -> pd.DataFrame: Net PnL (after costs) of each asset on its own, one column per asset.
+- perfect_foresight_positions(prices: pd.Series | pd.DataFrame, max_position: float) -> pd.Series | pd.DataFrame: The cheating ceiling: full size in the direction of the NEXT move. NOT a strategy.
+
+### systematic.backtest.metrics
+- performance_metrics(pnl: pd.Series, periods_per_year: float=252) -> dict: The handful of numbers everyone asks about: total, Sharpe, drawdown, hit rate.
+
+### systematic.backtest.trades
+- trade_log(prices: pd.Series | pd.DataFrame, positions: pd.Series | pd.DataFrame, cost_bps: float=0.0, max_position: float | None=None) -> pd.DataFrame: Every trade the backtest made, one row per trade.
+- round_trips(prices: pd.Series | pd.DataFrame, positions: pd.Series | pd.DataFrame, cost_bps: float=0.0, max_position: float | None=None) -> pd.DataFrame: Every trade from entry to exit, with what it made: one row per round trip.
+
+### systematic.backtest.logs
+- set_logging(enabled: bool=True, every_trade: bool=False, file: str | None=None) -> None: Switch the backtest log on or off.
+- decision_log(prices: pd.Series | pd.DataFrame, positions: pd.Series | pd.DataFrame, signals: pd.Series | pd.DataFrame | None=None, cost_bps: float=0.0, max_position: float | None=None, only_trades: bool=False) -> pd.DataFrame: Everything the backtest knew and did on every row, in one table.
+- log_every_trade(log: pd.DataFrame) -> None: Write one line to the log for every row of a `decision_log` where something traded.
+
+### systematic.backtest.report
+- run_full_backtest(prices: pd.Series | pd.DataFrame, positions: pd.Series | pd.DataFrame, signals: pd.Series | pd.DataFrame | None=None, cost_bps: float=0.0, max_position: float | None=None, periods_per_year: float=252) -> dict: Run the backtest and everything that explains it, and return it all in one dict.
+- report_from_pnl(pnl: pd.Series, periods_per_year: float=252) -> dict: Make a dashboard report from a PnL series and nothing else.
+
+### systematic.backtest.charts
+- equity_chart(pnl: pd.Series, gross_pnl: pd.Series | None=None, max_points: int=5000) -> go.Figure: The equity curve on top, and how far it is below its best so far underneath.
+- period_pnl_chart(pnl: pd.Series, max_bars: int=60) -> go.Figure: PnL added up per day, week or month: one bar each, blue for a gain and red for a loss.
+- pnl_histogram(pnl: pd.Series, n_bins: int=60) -> go.Figure: How often each size of gain or loss happened, over the rows that had any PnL.
+- rolling_sharpe_chart(pnl: pd.Series, window: int | None=None, periods_per_year: float=252, max_points: int=5000) -> go.Figure: The Sharpe ratio of the last `window` rows, recomputed at every row.
+- cost_chart(result: pd.DataFrame, max_points: int=5000, max_bars: int=60) -> go.Figure: What costs took out of the PnL, and how much was traded to get there.
+- trades_chart(price: pd.Series, trades: pd.DataFrame | None=None, position: pd.Series | None=None, signals: pd.Series | pd.DataFrame | None=None, signal_levels: list[float] | None=None, title: str | None=None, max_points: int=5000) -> go.Figure: One asset's price with a marker on every buy and sell, and the signal and position underneath.
+- round_trip_chart(round_trips: pd.DataFrame) -> go.Figure: What every round trip made or lost, one bar each, in the order they were opened.
+- asset_pnl_chart(asset_pnl: pd.DataFrame, max_points: int=5000) -> go.Figure: PnL so far of each asset, one line per asset.
+- asset_totals_chart(asset_pnl: pd.DataFrame) -> go.Figure: Total PnL of each asset as a bar, biggest gain at the top.
+- positions_chart(positions: pd.DataFrame) -> go.Figure: Units held of each asset over time, drawn as step lines.
+
+### systematic.backtest.dashboard
+- build_dashboard(report: dict, title: str='Backtest', signal_levels: list[float] | None=None, extra_tables: dict[str, pd.DataFrame] | None=None, max_assets: int=8, max_table_rows: int=500, offline: bool=False) -> str: Turn a backtest report into one interactive web page and return its HTML.
+- save_dashboard(report: dict, path: str | Path='backtest.html', open_browser: bool=False, **options) -> Path: Write the dashboard to an HTML file.
+- show_dashboard(report: dict, height: int=900, **options): Draw the dashboard under a notebook cell.
+
+### systematic.backtest.bootstrap
+- choose_block_length(series: pd.Series | np.ndarray) -> int: Pick a block length for the block bootstrap.
+- block_bootstrap(returns: pd.Series | pd.DataFrame | np.ndarray, block_length: int, n_samples: int=1000, seed: int=0) -> np.ndarray: Make lots of fake histories by gluing together random chunks of the real one.
+- bootstrap_sharpe_ci(pnl: pd.Series, n_samples: int=1000, block_length: int | None=None, confidence: float=0.95, seed: int=0, periods_per_year: float=252) -> dict: A confidence interval for the Sharpe ratio: how sure are we it isn't zero?
+- paired_bootstrap(pnl_a: pd.Series, pnl_b: pd.Series, n_samples: int=1000, block_length: int | None=None, confidence: float=0.95, seed: int=0) -> dict: Does strategy A REALLY beat strategy B, or did it just get luckier?
+- monte_carlo_backtest(strategy_fn, prices: pd.Series | pd.DataFrame, n_paths: int=200, block_length: int | None=None, seed: int=0, warmup: int=50, cost_bps: float=0.0, max_position: float | None=None, **strategy_params) -> pd.DataFrame: Rerun your strategy on lots of resampled price histories and collect the metrics.
+
+### systematic.validation
+- train_test_split_time(data: pd.Series | pd.DataFrame, train_frac: float=0.7): Split a time series into an earlier train part and a later test part.
+- walk_forward_splits(n_rows: int, train_len: int, test_len: int, embargo: int=0, expanding: bool=False) -> list[tuple[np.ndarray, np.ndarray]]: Row numbers for a sequence of train/test splits that march forward in time.
+- grid_search(strategy_fn, param_grid: dict, train_prices: pd.Series | pd.DataFrame, test_prices: pd.Series | pd.DataFrame | None=None, metric: str='sharpe', cost_bps: float=0.0, max_position: float | None=None, warmup: int=0, periods_per_year: float=252) -> dict: Try every parameter combination on train, pick the best, then (optionally) check it on test.
+- walk_forward_backtest(strategy_fn, param_grid: dict, prices: pd.Series | pd.DataFrame, train_len: int, test_len: int, embargo: int=0, expanding: bool=False, metric: str='sharpe', cost_bps: float=0.0, max_position: float | None=None, warmup: int | None=None, periods_per_year: float=252) -> dict: Refit the parameters on every training window, trade the next test window, repeat.
+
+### systematic.ml
+- make_lag_features(prices: pd.Series, lags: tuple[int, ...]=(1, 2, 5), zscore_window: int=20, vol_window: int=20, imbalance: pd.Series | None=None) -> pd.DataFrame: Build a table of model inputs (features) from one asset's prices, using only the past.
+- make_target(prices: pd.Series, horizon: int=1, kind: str='regression') -> pd.Series: The thing the model predicts: the return over the NEXT `horizon` rows (or its sign).
+- align_features_and_target(features: pd.DataFrame, target: pd.Series) -> tuple[pd.DataFrame, pd.Series]: Drop every row where the features OR the target is NaN, from both at the same time.
+- get_model(name: str, **params): Build a fresh sklearn model by name, with scaling added where it's needed.
+- walk_forward_predict(model, features: pd.DataFrame, target: pd.Series, train_len: int, test_len: int, embargo: int=0, expanding: bool=True) -> pd.Series: Out-of-sample predictions: train on the past, predict the next block, slide forward, repeat.
+- information_coefficient(predictions, realised, method: str='spearman') -> float: The IC: correlation between what you predicted and what actually happened.
+- classification_report_simple(predicted_sign, realised_sign) -> dict: Hit rate of up/down predictions, next to the trivial guess of "always up".
+- pca_factors(returns: pd.DataFrame, n_components: int, train_len: int | None=None) -> dict: Find the few common factors that drive a panel of returns, and what's left after removing them.
+- predictions_to_positions(predictions: pd.Series, threshold: float=0.0, max_position: float=1) -> pd.Series: Turn forecasts into positions: long when the forecast is high, short when low, flat in between.
+
+### systematic.advanced.factors
+- marchenko_pastur_edge(n_assets: int, n_days: int, noise_variance: float=1.0) -> float: The biggest eigenvalue pure noise can produce: anything above it is probably a real factor.
+- count_factors(returns: pd.DataFrame) -> int: How many real common factors drive these returns: the eigenvalues above the Marchenko-Pastur edge.
+- pca_residuals(returns: pd.DataFrame, n_factors: int) -> pd.DataFrame: Each asset's return minus the part explained by the top `n_factors` PCA factors.
+- eigenportfolio_signal(prices: pd.DataFrame, n_factors: int, window: int=60) -> pd.DataFrame: A z-score per asset per day: how stretched each stock is against its factors (Avellaneda-Lee style).
+
+### systematic.advanced.vecm
+- fit_vecm(prices: pd.DataFrame, rank: int | None=None, k_ar_diff: int=0, signif: float=0.05) -> dict: Fit a VECM: find the hedge portfolios (cointegrating vectors) and how fast each asset corrects.
+- error_correction_signal(prices: pd.DataFrame, rank: int=1, window: int=250) -> pd.DataFrame: The expected next-step price move of each asset, from a VECM refitted every day on a rolling window.
+
+### systematic.advanced.overfitting
+- probabilistic_sharpe_ratio(pnl, benchmark_sharpe: float=0.0) -> float: The probability that the TRUE per-period Sharpe ratio is above `benchmark_sharpe`.
+- deflated_sharpe_ratio(pnl, n_trials: int, trials_sharpe_std: float | None=None) -> float: The PSR against the Sharpe the luckiest of `n_trials` useless strategies would have shown.
+- minimum_track_record_length(pnl, benchmark_sharpe: float=0.0, confidence: float=0.95) -> float: How many rows of PnL you need before you can say "the true Sharpe beats the benchmark" with `confidence`.
+- probability_of_backtest_overfitting(pnl_matrix: pd.DataFrame, n_blocks: int=10) -> dict: PBO via CSCV: how often the best-looking strategy in one half is below the median in the other half.
+- combinatorial_purged_cv_splits(n_rows: int, n_groups: int, n_test_groups: int, embargo: int=0) -> list[tuple[np.ndarray, np.ndarray]]: Every way of using `n_test_groups` of `n_groups` time chunks as the test set, with a gap around each test chunk.
+- cpcv_paths(n_groups: int, n_test_groups: int) -> np.ndarray: Which CPCV split supplies each chunk of each full-length backtest path.
+
+### systematic.advanced.shrinkage
+- james_stein_shrink(estimates, noise_variance: float=1.0): Multiply every estimate by one factor between 0 and 1 (the positive-part James-Stein estimator).
+- tweedie_shrink(z_scores): Empirical-Bayes shrinkage: pull each z-score towards zero, more for the ones that are probably noise.
+- denoise_covariance(returns: pd.DataFrame) -> pd.DataFrame: A cleaned covariance matrix: the eigenvalues that look like pure noise are replaced by their average.
+
+### systematic.advanced.kalman
+- kalman_hedge_ratio(price_a: pd.Series, price_b: pd.Series, delta: float=0.0001, observation_noise: float=1.0) -> pd.DataFrame: Track a drifting hedge ratio and intercept with a 2-state Kalman filter, one step at a time.
+
+# Glossary
+
+This page defines every term the library uses, and the search bar at the top of the site takes you straight to one.
+
+**ACF (autocorrelation function)**: the autocorrelation of a series at lag 1, lag 2, lag 3 and so on, usually drawn as bars with a band that marks what a series with no memory would give. Lecture 02d.
+
+**Arbitrage**: making money from a price difference that should not exist given the prices of related assets. Pure arbitrage is risk-free, while statistical arbitrage is not, because it is a bet that a gap closes on average across many trades and any single gap can widen instead.
+
+**ARIMA**: a family of models that writes the next value of one series from its own past. AR (autoregressive) puts weights on past values, I (integrated) means the series is differenced first, and MA (moving average) puts weights on past shocks. ARIMA(1, 0, 0) is the AR(1), which is the OU model of a spread. Lecture 02d.
+
+**Ask (offer)**: the lowest price someone is currently willing to sell at. If you buy right now, you pay the ask.
+
+**Autocorrelation**: the correlation of a series with a copy of itself moved back by a number of rows, called the lag. In returns, a positive value at lag 1 means moves tend to continue and a negative value means they tend to reverse. Lecture 02d.
+
+**Backtest**: running a strategy on past data to see what it would have made. It is useful, but its result is easily wrong in a flattering direction, so read the entries on look-ahead bias and overfitting as well.
+
+**Basket**: a fixed bundle of assets (e.g. 6 croissants + 3 jams + 1 djembe). An ETF is a basket you can trade as one thing.
+
+**Basis point (bp)**: one hundredth of a percent (0.01%). Trading costs are usually quoted in bps: 1 bp on 10,000 dollars is 1 dollar.
+
+**Bid**: the highest price someone is currently willing to buy at. If you sell right now, you get the bid.
+
+**Block bootstrap**: building many resampled histories by cutting your real data into chunks (blocks) and joining randomly chosen chunks back together. Resampling whole chunks instead of single rows keeps the short-term patterns in the data, and the spread of results across the resampled histories shows how much of a result could be luck.
+
+**Bollinger bands**: a rolling average plus and minus a few rolling standard deviations. Price above the upper band is the same thing as a rolling z-score above `n_std`.
+
+**Cell**: one block of a Jupyter notebook. A Markdown cell holds formatted text, and a code cell holds Python that is run as one unit, with its result shown under it. Lecture 00.
+
+**Cointegration**: two (or more) prices that each wander around randomly, but some combination of them (like $A - 1.5 B$) keeps coming back to a fixed level. That combination is the spread you trade.
+
+**Constraints file**: a list of package names, each with one exact version, that `pip` has to keep to when it installs. This repo's `constraints.txt` holds the versions the lectures were tested with, and `requirements.txt` applies it. Setup guide, section 5.3.
+
+**Creation / redemption**: how ETFs stay close to fair value. Big traders can swap the component stocks for new ETF units (creation) or swap ETF units back into the stocks (redemption). When the ETF price drifts too far from the stocks, doing this is profitable, which pushes the price back.
+
+**Cross-correlation**: the correlation between one series and another series taken a number of rows earlier, called the lag. At lag 0 it is the ordinary same-row correlation. Unlike an autocorrelation, it differs between the two directions, which is how it shows which series moves first. Lecture 02d, section 13.
+
+**Delta-1**: a product that moves one-for-one with its underlying asset, such as a stock, an ETF or a future. It excludes options, so there is no convexity, which means the value does not change faster or slower than the underlying as the price moves.
+
+**Drawdown**: how far your total PnL has fallen from its highest point so far. The max drawdown is the worst such fall, and it tells you the largest loss from a peak that you would have had to hold through.
+
+**Embargo**: a gap of rows left out between the training data and the test data, so information from one cannot leak into the other (e.g. through overlapping targets).
+
+**EMA (exponential moving average)**: an average where recent prices count more and the weight on older prices shrinks gradually, so it reacts faster than a plain rolling average.
+
+**Equilibrium standard deviation**: for an OU spread, how far from the mean it typically sits in the long run. Used to put fixed entry and exit bands on the spread.
+
+**ETF (exchange-traded fund)**: a basket of assets that trades like a single stock.
+
+**Fair value**: your best estimate of what something is worth right now, for example the mid, the microprice, or for a basket the weighted sum of its parts.
+
+**Granger causality**: series X Granger-causes series Y when the past of X improves a prediction of Y beyond what the past of Y already gives. The test compares a regression of Y on its own past with one that adds the past of X. It is about prediction, not about cause, and it is run on returns or changes, never on prices. Lecture 02d, section 13, and `stats_tests.granger_causality_test`.
+
+**Half-life**: for a mean-reverting spread, how many steps it takes for a gap from the mean to shrink by half. If it is longer than you can hold a trade, the spread is of no use to you, because the gap will not close while you hold the position.
+
+**Hedge ratio**: how many units of B you trade against one unit of A, so the two legs cancel out each other's common moves.
+
+**Hit rate**: the fraction of periods (or trades) that made money. A high hit rate together with a low Sharpe ratio means the wins are small and the losses are big.
+
+**Hurst exponent**: a rough number $H$ that describes how a series behaves. $H = 0.5$ is a random walk, a value below 0.5 means the series tends to reverse, and a value above 0.5 means it tends to keep trending.
+
+**In-sample / out-of-sample**: in-sample is the data you fitted or tuned on, and out-of-sample is data the strategy has never seen. Only out-of-sample results mean anything, because in-sample results already include the tuning.
+
+**Information coefficient (IC)**: the correlation between your predictions and what actually happened, computed on ranks by default. For returns, an IC of 0.02-0.05 can already be valuable.
+
+**JIT (just-in-time) compilation**: translating a function into machine code while the program is running, at the function's first call and for the types of that call's arguments. Later calls run the machine code. The first call is slow because it includes the compiling. Lecture 00c.
+
+**Jupyter notebook**: a file ending in `.ipynb` that holds text, code and the saved results of the code, in a list of cells. It is opened and run in an editor such as VS Code or Cursor, or in the browser with JupyterLab. A script (a `.py` file) holds the same code but runs from top to bottom each time and keeps no results. Lecture 00.
+
+**Kalman filter**: a way of updating an estimate (like a hedge ratio) every step as new data arrives, weighing the old estimate against the new evidence.
+
+**Kernel**: the running Python interpreter that executes the code cells of one open notebook and keeps every variable in memory until it is restarted. Restarting it empties the memory. Lecture 00.
+
+**Latency**: the time between one input arriving and its output being ready, for example between a new quote and the new position. Run time is the total for a whole job; latency is the cost of one event. Lecture 00c.
+
+**Lead-lag relationship**: one series tends to move a few rows before another, so the last move of the first says something about the next move of the second. Measured with a cross-correlation and tested with the Granger causality test. Lecture 02d, section 13.
+
+**Look-ahead bias**: accidentally using information from the future to make a decision in a backtest. It makes results look far better than they could be in live trading, and it is the most common reason a backtest is wrong.
+
+**Market making**: constantly offering to both buy (bid) and sell (ask), earning the gap between them, while trying not to build up a big position.
+
+**Max-volume mid**: halfway between the bid level holding the most volume and the ask level holding the most volume. It ignores small orders sitting at the top of the book. Also called the wall mid.
+
+**Mean reversion**: the tendency of something to come back to its average after moving away.
+
+**Microprice**: a mid price that leans towards the side of the order book with less volume, because that side is about to get used up.
+
+**Mid price**: halfway between the best bid and the best ask, and the standard single price used for an asset.
+
+**Multiple testing**: if you test 100 ideas at the 5% level, about 5 will pass by luck alone even when none of them has an effect. Corrections such as Benjamini-Hochberg raise the bar each test must clear, which stops you trading the lucky ones.
+
+**NAV (net asset value)**: the value of everything inside an ETF, which is its fair value.
+
+**Numba**: a Python library that compiles a function of loops, numbers and numpy arrays into machine code when you put `@njit` above it. It is for loops that cannot be vectorised, such as a rule where each row needs the position of the row before. It does not compile pandas code. Lecture 00c.
+
+**Order book**: the list of everyone waiting to buy (bids) and sell (asks), at each price and volume.
+
+**Ornstein-Uhlenbeck (OU) process**: the standard model of a mean-reverting spread. Each step, a fixed fraction of the gap from the mean disappears, and a random shock is added.
+
+**Overfitting**: tuning a strategy so closely to past data that it fits the noise in that data instead of a real pattern, which is why it looks good in-sample and fails out-of-sample.
+
+**p-value**: the probability of seeing a result at least this extreme by chance if there were really no effect. A small p-value (say under 0.05) means the result would be unusual if it were only noise. It is not the probability that your strategy works.
+
+**PACF (partial autocorrelation function)**: the autocorrelation at each lag after the shorter lags have been taken out. It counts how many past values a model of the series needs. Lecture 02d.
+
+**PCA (principal component analysis)**: a method that finds the few directions explaining most of how a group of assets move together, called factors, such as the whole market moving at once. What is left over after removing them is each asset's own move.
+
+**PnL (profit and loss)**: how much money you made or lost.
+
+**Position**: how much of an asset you hold. A positive position is long, meaning you own the asset, and a negative position is short, meaning you have sold it and owe it back.
+
+**Premium / discount**: how far an ETF's price is above (premium) or below (discount) its fair value.
+
+**Random walk**: a series where each step is the last value plus random noise. It has no average it returns to, which makes it the baseline with no edge that a mean-reversion strategy is compared against.
+
+**Regression**: fitting a line (or plane) through data to see how one thing moves with another. The slope of A on B is a hedge ratio.
+
+**Residual**: what is left over after a model has explained what it can. In pairs trading, the residual of the regression of A on B is the spread itself.
+
+**Returns**: how much a price changed, as a fraction. Simple returns add up across the assets of a portfolio, while log returns add up over time.
+
+**Sharpe ratio**: average PnL divided by its standard deviation, $\bar{x} / s$, usually annualised. It measures return per unit of risk. A value above 1 is decent, and a value above 3 in a backtest usually means a bug.
+
+**Spread**: the word has two meanings, so check which one is in use. (1) In an order book, it is the best ask minus the best bid, which is the cost of crossing from one side to the other. (2) In stat arb, it is the hedged combination of prices you trade, like $A - 1.5 B$.
+
+**Stationary**: a series whose average and standard deviation stay the same over time, so it keeps coming back to a fixed level. Mean-reversion strategies need a stationary spread.
+
+**Turnover**: the total dollar value you traded. Costs scale with turnover, so a high-turnover strategy needs a bigger edge.
+
+**Unit root**: the property of a series that behaves like a random walk, so a shock to it never fades. The ADF test's null hypothesis is that the series has a unit root.
+
+**Vectorisation**: writing a calculation as operations on whole arrays or columns (`np.diff`, `np.where`, `rolling`), so the loop over the rows runs inside compiled numpy or pandas code and not in the Python interpreter. It gives the same result as a `for` loop and is typically a hundred times faster. Lecture 00c.
+
+**VWAP (volume-weighted average price)**: an average price in which each price counts in proportion to its volume: $\sum p\,q / \sum q$. Over past trades it is the average price actually paid; over the levels of an order book it is the average price per unit of the waiting orders.
+
+**VWAP mid**: halfway between the bid side's VWAP and the ask side's VWAP, each taken over every visible level.
+
+**Walk-forward**: repeatedly tuning on a past window and testing on the next window, then sliding forward. It is the most honest way to test a strategy that gets re-tuned over time.
+
+**Weighted VWAP mid**: the microprice idea applied to the whole book: each side's VWAP is weighted by the other side's total volume, so the price leans towards the side with less volume. Also called a multi-level microprice.
+
+**z-score**: how many standard deviations something is from its average. $z = 2$ means unusually high whatever the units are, which is why z-scores of different series can be compared.
+
+# Statistical tests cheatsheet
+
+Every test lives in `systematic.stats_tests` and returns a dict with at least `stat`, `p_value` and `verdict`. The **null hypothesis** is the default explanation, usually that there is no effect, and the test measures how strongly the data argues against it. A **p-value** below your level (usually 0.05) means the data would be unusual if the null were true, so you reject the null. A big p-value is not proof of the null, because a short or noisy sample can fail to reject a null that is false.
+
+| Test | Question it answers | Null hypothesis | How to read the p-value | When to use it in stat arb | When it misleads |
+|---|---|---|---|---|---|
+| `adf_test` | Does the series come back to an average? | It is a random walk (unit root), so shocks are permanent | Small = reject the random walk, so the series looks **stationary** | First check on any spread or basket premium | Low power on short samples or slow reversion; a level shift looks like a random walk; the p-value is wrong on an estimated spread |
+| `kpss_test` | Is the series stable around a fixed level? | It **is** stationary (the opposite of ADF) | Small = **NOT** stationary. Only reported between 0.01 and 0.10 (`p_value_is_bound`) | Second opinion next to ADF | Rejects too often on very persistent but stationary series, so do not count its rejections alongside ADF's |
+| `stationarity_check` | Do ADF and KPSS agree? | (both of the above) | Read `quadrant`: stationary / unit root / conflicting / low power | The decision on whether a spread is worth trading | A result of "conflicting" or "low power" does not mean "stationary", so plot the series and get more data |
+| `engle_granger_test` | Are two wandering prices tied together? | No cointegration: every mix $A - \beta B$ is still a random walk | Small = **cointegrated**. Uses MacKinnon critical values for an estimated spread | Pairs trading: gives the hedge ratio and the spread | Asymmetric (A on B $\neq$ B on A); the hedge ratio is fitted on the whole sample, which is look-ahead; relationships break over time |
+| `johansen_test` | How many stationary mixes among 3+ prices, with what weights? | Rank $\le r$ (tested $r = 0, 1, \dots$ in order, stop at the first non-rejection) | No p-value: trace stat vs 95% critical value. Read `rank` and `hedge_weights` | ETF vs components, baskets of related assets ($\le 12$) | Overstates the rank on finite samples; a rank equal to the number of assets means each asset is stationary on its own, not that there are many tradeable pairs |
+| `hurst_exponent` | Mean-reverting, random or trending? | None: descriptive, no p-value | $H < 0.5$ reverting, $H \approx 0.5$ random walk, $H > 0.5$ trending | Quick backup to ADF on a spread | Very noisy (a random walk on 1,000 points reads 0.35 to 0.6); it only detects reversion within `max_lag`; a bug that doubles the estimate ($\times 2$) makes a random walk read 1.0 |
+| `variance_ratio_test` | Do $q$-step moves add up like a random walk's? | Random walk: $\text{VR}(q) = 1$ | Small and $\text{VR} < 1$ = mean-reverting at that lag; $\text{VR} > 1$ = momentum | Checks reversion at a horizon you can actually hold | Low power on short samples; lag 2 misses slow reversion; testing many lags is multiple testing |
+| `ljung_box_test` | Is there autocorrelation left? | No autocorrelation up to the chosen lag | Small = some pattern over time | On returns, to look for a signal, or on model residuals, to see whether the model missed a pattern | Never on prices; with lots of data, autocorrelations too small to trade still come out significant |
+| `granger_causality_test` | Do the past moves of one series help predict another? | The driver's past adds nothing once the target's own past is used | Small = the driver's past helps. Read `extra_r_squared` for the size | A lead-lag idea between two assets. Run it in both directions | Never on prices. On tick data a same-row link plus bid-ask bounce gives a rejection with no lead. A tiny p-value can go with a move far smaller than the half spread |
+| `normality_test` | Are returns a bell curve? | Returns are normal | Small = not normal. Read `skew` and `excess_kurtosis` ($> 0$ = fat tails) | Before trusting "$\pm 2\sigma$ covers 95%" in sizing or risk | Use log returns, because dollar changes on a price that doubled look fat-tailed; huge samples reject departures from normal that are too small to matter |
+| `benjamini_hochberg` | Which of many results are real? | (correction, not a test) | Use `reject` / `adjusted_p_values` vs your FDR | Any screen: pairs, assets, parameters | Correct over every test you ran, including the ones you threw away |
+| `find_cointegrated_pairs` | Which pairs in my universe are cointegrated? | No cointegration, per pair | Use `passes_fdr`, not raw `p_value`. Check `half_life` too | The pairs screen | The number of pairs grows as $O(n^2)$, so about 60 assets is the ceiling; it fits on the whole sample, so run it on a training window |
+| `run_test_battery` | What does every asset look like? | (one row of the tests above per column) | Correct each p-value column with BH before believing a row | First look at a new dataset (pass log prices) | 51 assets $\times$ 4 p-values $\approx$ 10 passes at 0.05 by luck alone |
+
+## Reading an ACF and a PACF
+
+Draw both charts on a stationary series (returns, changes, or a spread that passed its tests). The band is $\pm 1.96/\sqrt{n}$, and 1 bar in 20 falls outside it on a series with no memory. Lecture 02d builds every row.
+
+| The series is | ACF | PACF | Model |
+|---|---|---|---|
+| White noise | Every bar inside the band | Every bar inside the band | Nothing to fit |
+| AR($p$) | Tails off gradually | Cuts off after lag $p$ | `ARIMA(series, order=(p, 0, 0))`. With $p = 1$ this is the OU model |
+| MA($q$) | Cuts off after lag $q$ | Tails off gradually | `order=(0, 0, q)`. One negative bar at lag 1 in tick changes is bid-ask bounce |
+| ARMA($p$, $q$) | Tails off | Tails off | Fit small orders, keep the lowest BIC, check the residuals with `ljung_box_test` |
+| Not stationary (a price) | Near 1 at every lag | One bar near 1 at lag 1 | Difference first: `order=(p, 1, q)` |
+| Differenced once too often | About $-0.5$ at lag 1 | Tails off | Go back to the level |
+
+## Is my spread tradeable?
+
+1. `stationarity_check(spread)` says **stationary** (for an estimated spread: `engle_granger_test` / `johansen_test` first).
+2. `ou.half_life(spread)` fits your holding period and the sample has many half-lives in it.
+3. `hurst_exponent` below 0.5 and `variance_ratio_test` below 1 back it up.
+4. If you screened many candidates, it survives `benjamini_hochberg`.
+5. Then backtest out of sample with costs, because passing the tests is necessary but not sufficient.
+
+# Strategies cheatsheet
+
+Every strategy lives in `systematic.strategies` and has the same shape: `positions = strategy(prices, ...)`, target units per asset with the same index (and columns) as `prices`, ready for `backtest.run_backtest(prices, positions)`. Market making is the exception, because it has its own simulator. All the mean-reversion strategies share `band_state_machine`, which opens a position when the signal goes past `entry`, closes it when the signal comes back inside `exit`, and **holds in between**.
+
+| Strategy | The idea in one line | Signal | Entry / exit rule | Key parameters and what they control | Data it needs | When it fails |
+|---|---|---|---|---|---|---|
+| `pairs_bollinger` | Two cointegrated prices, where you trade the gap between them when it is unusually wide | Rolling z-score of $A - \beta B$ ($\beta$ = `hedge_ratio`) | $z > z_e$: short spread ($-1$ A, $+\beta$ B); $z < -z_e$: long spread; close when back inside $\pm z_x$ ($z_e$ = `entry_z`, $z_x$ = `exit_z`) | `hedge_ratio` (units of B per A, fitted on the **train** period; `None` fits it on all rows, which is look-ahead), `window` (how fast the bands react, set to a few half-lives), `entry_z` (a higher value gives fewer, bigger trades), `exit_z` ($<$ entry), `units` (size) | Two price series with no NaNs and the same index | The pair stops being cointegrated; wrong hedge sign (it should be long one leg, short the other); hedge fitted on the traded data; screening many pairs and trusting the best p-value |
+| `pairs_ou` | The same trade, with constant bands from an OU fit | $(s_t - \mu) / \sigma_{eq}$: the spread minus the OU mean, divided by the OU equilibrium standard deviation | Same as above with `entry_std` / `exit_std` (0 = close at the mean) | `ou_fit` and `hedge_ratio` from a training period; `entry_std`, `exit_std` | Two price series plus a training window to fit on | The spread's mean shifts after the fit, so the score stays on one side of zero and you keep holding a losing position |
+| `zscore_reversion` | One price that bounces around a level | Rolling z-score of the price | $z > z_e$: short; $z < -z_e$: long; close inside $\pm z_x$ | `window`, `entry_z`, `exit_z`, `units`; a DataFrame is traded column by column | One price per asset | Most single prices are close to random walks, so there is no edge and costs take the PnL; in a trend it keeps selling into a rally |
+| `ema_reversion` | The IMC SQUID_INK rule, which trades against moves away from an EMA, sized by how far the price moved | $d_t = p_t - E_t$ in price units, $E_t$ the EMA over `span` | Flat within $\pm\tau$; beyond it, position $= -u\, d_t / \tau$ ($u$ = `units`, $\tau$ = `threshold`), capped at `max_multiple` | `span` (EMA smoothness), `threshold` (price units, asset-specific: IMC used 14), `units` (size at the threshold), `max_multiple` (cap) | One price series | Trends, because it shorts more and more of a rally up to the cap; it trades at every band crossing, so costs are large |
+| `basket_arbitrage` | An ETF against the assets inside it, where you trade the premium with a hedge | Rolling z-score of $P_{ETF} - \sum_i w_i P_i$ ($w_i$ = `weights`) | $z > z_e$: short ETF, long $w_i$ units of each component; $z < -z_e$: reverse; close inside $\pm z_x$ | `weights` (recipe), `window`, `entry_z`, `exit_z`, `hedge_components` (True = arbitrage, False = directional ETF bet) | ETF + every component's price | The premium is not stationary (Prosperity baskets, ADF $p \approx 0.7$); costs are paid on $1 + N$ legs (a cost of 1 bp removes the profit on PICNIC_BASKET1); without the hedge it is a bet on the market |
+| `creation_redemption_arbitrage` | A simplified authorised participant (AP) trade, made only when the premium is larger than your cost | Raw premium minus `fair_premium`, in price units | Beyond $\pm c$ ($c$ = `creation_cost`): hedged trade (short ETF + long components, or reverse); hold until the premium is back to `fair_premium` | `creation_cost` (all-in round-trip cost per ETF), `fair_premium` (expected offset, from train) | ETF + components; an honest cost estimate | The premium has an offset that drifts, so no fixed `fair_premium` works; nobody in our data can really create or redeem units; a perfect index (Algothon `ALGO`) never leaves the band |
+| `inventory_skewed_quotes` | Quote around fair value, shifted against your inventory | Fair value and current position | $\text{bid} = f - h - k q$; $\text{ask} = f + h - k q$ ($f$ = fair value, $h$ = `half_spread`, $k$ = `skew_per_unit`, $q$ = position) | `half_spread` (profit per fill vs fill rate), `skew_per_unit` (default $h / q_{max}$: at the limit the ask sits on fair), `max_position` ($q_{max}$) | A fair value (mid or microprice) and your position | The fair value lags the market, so you are filled on the wrong side of the move (adverse selection) |
+| `simulate_market_making` | Step through the book with skewed quotes and a simple fill model | Book best bid/ask vs your previous quotes | Bought if next best ask $\le$ your bid; sold if next best bid $\ge$ your ask; no fills past $\pm q_{max}$ (`max_position`) | `half_spread`, `skew_per_unit`, `order_size`, `max_position` | Order book (`bid_price_1`, `ask_price_1`) and a fair value | The fill model decides the PnL; here you are only filled when the price moves through your quote, so the result shows pure adverse selection; it ignores queues, latency and market orders |
+
+## Before trusting any of these
+
+1. The signal series (spread, premium) passes `stats_tests.stationarity_check`, and if you screened many candidates it survives `benjamini_hochberg`.
+2. Everything estimated (hedge ratio, OU fit, weights, offset) comes from a training period, never from the rows you trade.
+3. Backtest with costs at least half the bid-ask spread on every leg.
+4. Compare against a control (unscreened pairs, a random walk) and run `validation.walk_forward_backtest`, and quote that number as your result.
+
+# ML models cheat sheet
+
+This page says which basic model suits which problem. Every name in the first column is a name you pass to `systematic.ml.get_model` (PCA is `ml.pca_factors`), and lectures 08a and 08b fit all of them on the same data.
+
+**Regression** predicts a number, such as the next return, while **classification** predicts a label (up = $+1$, down = $-1$). Never predict the price level, because the rule "tomorrow $\approx$ today" already gives $R^2 \approx 0.99$ without any skill. Here $R^2$ is the share of the target's variance the model explains, where 1 is perfect and 0 is no better than always guessing the average.
+
+| Model | How it works | Regression or classification | When it works | When it fails | Data it suits | Key hyperparameters | Needs scaling? |
+|---|---|---|---|---|---|---|---|
+| `linear` (LinearRegression) | Finds the weighted sum of the features with the smallest squared error (least squares). One weight per feature. | Regression | Weak, roughly linear signals, which is most return prediction. The baseline every other model must beat. | Many features that are correlated with each other, because the weights then grow very large and flip sign between fits. Non-linear effects. | Few features and hundreds of rows or more. | None. | No (scaling only rescales the weights) |
+| `ridge` (Ridge) | Linear regression plus a penalty on the squared size of the weights ($L_2$), which shrinks them all towards 0. | Regression | Same as linear, but stable with correlated features (lagged returns, overlapping windows). Usually the best default on returns. | Truly non-linear signals. A badly chosen `alpha` shrinks the weights so far that the signal disappears. | Many correlated features and a noisy target. | `alpha`: a bigger value gives more shrinkage. | Yes |
+| `lasso` (Lasso) | Linear regression with a penalty on the absolute size of the weights ($L_1$), which sets weak features' weights to exactly 0. | Regression | You have many candidate features and want the model to pick a few. | Two features carrying the same information, because it keeps one of them fairly arbitrarily and which one it keeps can change between folds. | Many features, only a few of them useful. | `alpha`: a bigger value sets more weights to 0. | Yes (and the target too, done inside `get_model`) |
+| `logistic` (LogisticRegression) | A weighted sum of the features pushed through an S-shaped curve to give a probability that the next move is up. It predicts $+1$ if that probability is above 0.5. | Classification | Up or down prediction with a weak, roughly linear signal. It is fast and hard to overfit. | Non-linear effects. Very unbalanced classes (it learns to always predict up). | Same as ridge, with a $\pm 1$ target. | `C`: a SMALLER value gives more shrinkage, because it is the inverse of `alpha`. | Yes |
+| `svm_regression` / `svm_classification` (SVR / SVC) | With the RBF kernel, scores how similar a new row is to the training rows and predicts from the most similar ones, so it can bend to curved patterns. | Both | Small-to-medium data with a smooth non-linear pattern. | More than about 10,000 rows, where it becomes slow. Unscaled features. A big `C` fits the noise. | Few features, up to a few thousand rows. | `C` (a bigger value fits the training data more closely), `gamma` (a bigger value gives a more curved fit), `epsilon` for SVR. | Yes, essential |
+| `random_forest_regression` / `_classification` | Grows many decision trees (chains of yes/no questions like "is `return_lag_1` above 0.002?") on random resamples of the rows, then averages them. | Both | Non-linear effects and interactions, for example when imbalance only matters while volatility is high. Little tuning is needed. | Very noisy targets with deep trees, because deep trees memorise the noise. It cannot predict outside the range it was trained on (no extrapolation). | Medium-to-large data, mixed feature types. | `max_depth`, `min_samples_leaf` (keep trees small on returns), `n_estimators`. | No |
+| `gradient_boosting_regression` / `_classification` (HistGradientBoosting) | Builds small trees one after another, each fitted to the errors the earlier ones still make. | Both | Usually the strongest model on tabular data with a real, non-linear signal and lots of rows. | Small or very noisy data, because it is the quickest of all of these to fit noise. Easy to over-tune. | Large data (thousands of rows or more), handles NaNs natively. | `learning_rate` (a smaller value learns more slowly and overfits less), `max_iter`, `max_depth`, `min_samples_leaf`. | No |
+| PCA (`ml.pca_factors`) | Finds the weighted average of the assets that moves the most (factor 1), then the next one uncorrelated with it, and so on. What is left is the residual. | Neither (unsupervised, meaning there is no target) | Finding common drivers in a panel of returns (factor 1 $\approx$ the market), and building market-neutral residuals for stat arb. | Fewer rows than assets. Fitting on all rows and then testing on some of them, which is leakage. Factors that drift over time. | Many assets, many days, returns (not prices). | `n_components` (how many factors), `train_len` (fit on training rows only). | Optional: divide by each asset's std to stop volatile assets dominating |
+
+Rules that apply to all of them:
+
+- **Score out of sample, walking forward** (`ml.walk_forward_predict`), and never with a shuffled split.
+- **Compare with a trivial baseline**, which is persistence for levels, an IC of 0 for returns, and predicting up every time for direction.
+- **IC of 0.02-0.05 is good** for returns. IC is the information coefficient, the rank correlation between your forecasts and what actually happened. An $R^2$ on returns of 0.001 to 0.01 is normal, so if you see anything much higher, look for leakage first.
+- **Scalers, PCA and hyperparameters are fitted on training rows only.** `get_model` puts scalers inside a pipeline, so this happens automatically.

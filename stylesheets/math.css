@@ -1,0 +1,27 @@
+/* Wide maths and wide tables scroll sideways instead of being cut off.
+
+   On lecture pages every markdown cell sits in JupyterLab's .jp-InputArea,
+   which has overflow: hidden. Anything wider than the text column (a long
+   equation, a wide table) was clipped there with no way to reach the rest. */
+
+/* A display equation ($$...$$) gets its own horizontal scroll bar when needed. */
+.md-typeset mjx-container[display="true"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35em 0;          /* room so tall symbols are not clipped top and bottom */
+}
+
+/* A wide table in a markdown cell scrolls by itself. */
+.jupyter-wrapper .jp-RenderedMarkdown table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Anything else that is too wide (a long inline formula) makes its cell scrollable. */
+.jupyter-wrapper .jp-RenderedMarkdown {
+  min-width: 0;
+  overflow-x: auto;
+}

@@ -1,0 +1,4312 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A beginner-friendly reference library for statistical arbitrage">
+      
+      
+      
+        <link rel="canonical" href="https://zainalsaffi-dev.github.io/systematic/api/advanced/overfitting/">
+      
+      
+        <link rel="prev" href="../vecm/">
+      
+      
+        <link rel="next" href="../shrinkage/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>advanced.overfitting - systematic</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/tables.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/math.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/nav.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue-grey" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#systematicadvancedoverfitting" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="systematic" class="md-header__button md-logo" aria-label="systematic" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            systematic
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              advanced.overfitting
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ZainAlSaffi-Dev/systematic" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="systematic" class="md-nav__button md-logo" aria-label="systematic" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    systematic
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ZainAlSaffi-Dev/systematic" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How this library works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coding
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Coding
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/00_python_crash_course/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00 · Python crash course (just enough for stat arb)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/00b_pandas_crash_course/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00b · pandas crash course
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/00c_fast_code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00c · Fast code: vectorisation, Numba and loading data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/01_data_and_orderbooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01 · Data and order books
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistics
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Statistics
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/02a_hypothesis_tests_and_stationarity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02a · Hypothesis tests and stationarity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/02b_cointegration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02b · Cointegration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/02c_diagnostics_and_multiple_testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02c · Diagnostics and multiple testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/02d_acf_pacf_arima/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02d · ACF, PACF and ARIMA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategies
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Strategies
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/03_pairs_bollinger/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03 · Pairs trading with Bollinger bands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/04_ornstein_uhlenbeck/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04 · The Ornstein-Uhlenbeck model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/05_basket_etf_arb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05 · Basket and ETF arbitrage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backtesting
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Backtesting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/06_backtesting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06 · Backtesting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/06b_backtest_dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06b · The backtest dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/07_validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07 · Validation: how much of your backtest is real?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Machine learning
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Machine learning
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/08a_ml_foundations_and_linear_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08a · Machine learning foundations and linear models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/08b_nonlinear_models_pca_and_trading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08b · Nonlinear models, PCA and trading the forecast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Case study
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Case study
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/09_case_study_pair_research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09 · Case study: researching a pair from a raw quote file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/09b_case_study_gotchas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09b · Case study gotchas: where each stage goes wrong
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Advanced
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/advanced/A1_pca_factor_stat_arb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A1 · PCA factors and eigenportfolio stat-arb
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/advanced/A2_vecm_error_correction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A2 · VECM: error correction for several assets at once
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/advanced/A3_overfitting_statistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A3 · Overfitting statistics: how much of that Sharpe is luck?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/advanced/A4_shrinkage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A4 · Shrinkage: when you estimate many numbers, pull them in
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../notebooks/advanced/A5_kalman_hedge_ratio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A5 · Kalman filter: a hedge ratio that updates itself
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_2" id="__nav_10_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheets
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Cheat sheets
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cheatsheets/statistical_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistical tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cheatsheets/strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strategies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cheatsheets/ml_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ML models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../further_reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Further reading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ai_context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using an AI assistant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10_5" id="__nav_10_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../orderbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    orderbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../signals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    signals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../stats_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    stats_tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    plots
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ou/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ou
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    strategies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backtest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    backtest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../factors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vecm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.vecm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.overfitting
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.overfitting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        overfitting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.probabilistic_sharpe_ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        probabilistic_sharpe_ratio
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.deflated_sharpe_ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        deflated_sharpe_ratio
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.minimum_track_record_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        minimum_track_record_length
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.probability_of_backtest_overfitting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        probability_of_backtest_overfitting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.combinatorial_purged_cv_splits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        combinatorial_purged_cv_splits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.cpcv_paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cpcv_paths
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shrinkage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.shrinkage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kalman/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    advanced.kalman
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        overfitting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.probabilistic_sharpe_ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        probabilistic_sharpe_ratio
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.deflated_sharpe_ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        deflated_sharpe_ratio
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.minimum_track_record_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        minimum_track_record_length
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.probability_of_backtest_overfitting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        probability_of_backtest_overfitting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.combinatorial_purged_cv_splits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        combinatorial_purged_cv_splits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#systematic.advanced.overfitting.cpcv_paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cpcv_paths
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="systematicadvancedoverfitting"><code>systematic.advanced.overfitting</code><a class="headerlink" href="#systematicadvancedoverfitting" title="Permanent link">&para;</a></h1>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="systematic.advanced.overfitting"></a>
+    <div class="doc doc-contents first">
+
+        <p>Is my backtest Sharpe real, or did I just try enough things until one looked good?</p>
+<p>What problem this solves: if you try 100 strategy variants on the same data
+and keep the best, its Sharpe ratio is the <em>maximum</em> of 100 noisy numbers.
+That maximum is big even when every variant is useless. The tools here put a
+number on that:</p>
+<ul>
+<li><strong>PSR</strong> (probabilistic Sharpe ratio): the probability that the true Sharpe
+  is above a benchmark, given how long and how fat-tailed your PnL is.</li>
+<li><strong>DSR</strong> (deflated Sharpe ratio): the PSR, but with the benchmark raised to
+  the Sharpe you'd expect from the luckiest of <code>n_trials</code> useless strategies.</li>
+<li><strong>MinTRL</strong> (minimum track record length): how many days of PnL you need
+  before the Sharpe means anything.</li>
+<li><strong>PBO</strong> (probability of backtest overfitting, via CSCV): how often the
+  variant that looks best in one half of the data is below average in the
+  other half.</li>
+<li><strong>CPCV</strong> (combinatorial purged cross-validation) splits: many train/test
+  splits instead of one, so you get a distribution of out-of-sample results.</li>
+</ul>
+<p>Why the basic version isn't enough: <code>backtest.performance_metrics</code> gives you
+one Sharpe and <code>validation.walk_forward_backtest</code> gives you one
+out-of-sample path. Neither tells you how many variants you tried to get there.</p>
+<p>Prerequisites: lecture 06 (backtesting, Sharpe) and 07 (validation,
+walk-forward, embargo). You can skip this if you only ever tested one
+strategy with one set of parameters, decided before looking at the data.
+(Be honest about that.)</p>
+<p>Conventions used everywhere in this file:</p>
+<ul>
+<li>Sharpe ratios are PER PERIOD (per row), NOT annualised: the
+  mean over the std of the PnL. Multiply by the square root of 252 yourself for daily data. The formulas below are
+  written for the per-period number.</li>
+<li>The std uses <code>ddof=1</code> (divide by the number of rows minus 1), the same as <code>performance_metrics</code>.</li>
+<li>Kurtosis is the Pearson kurtosis (a normal distribution has 3), not the
+  "excess" kurtosis (normal = 0).</li>
+<li>"n choose k" is the number of ways to pick k things out of n when the
+  order doesn't matter. E.g. "4 choose 2" is 6, because
+  from chunks {0, 1, 2, 3} you can pick 01, 02, 03, 12, 13, 23.
+  <code>math.comb(n, k)</code> computes it.</li>
+</ul>
+<p>Further reading: Bailey &amp; Lopez de Prado, "The Sharpe Ratio Efficient
+Frontier" (2012, PSR and MinTRL), "The Deflated Sharpe Ratio" (2014),
+Bailey, Borwein, Lopez de Prado &amp; Zhu, "The Probability of Backtest
+Overfitting" (2017), and Lopez de Prado, "Advances in Financial Machine
+Learning" chapter 12 (CPCV).</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.advanced.overfitting.probabilistic_sharpe_ratio" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">probabilistic_sharpe_ratio</span>
+
+
+<a href="#systematic.advanced.overfitting.probabilistic_sharpe_ratio" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">probabilistic_sharpe_ratio</span><span class="p">(</span>
+    <span class="n">pnl</span><span class="p">,</span> <span class="n">benchmark_sharpe</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The probability that the TRUE per-period Sharpe ratio is above <code>benchmark_sharpe</code>.</p>
+<p>Why you'd use it: a Sharpe of 0.1 per day from 30 days could easily be
+luck. The same Sharpe from 1,000 days almost certainly isn't. PSR turns
+"Sharpe + how much data + how fat-tailed" into one probability.</p>
+<p>How it works (Bailey &amp; Lopez de Prado 2012; lecture A3 has the formula):
+take the gap between your Sharpe and <code>benchmark_sharpe</code>, and divide it by
+the standard error of the Sharpe. That standard error shrinks with more
+rows, and grows when the PnL has negative skew (occasional big losses) or
+fat tails (high kurtosis). The result is a z-score, and the standard
+normal CDF turns it into a probability (a z-score of 0 gives 0.5, 1.645
+gives 0.95).</p>
+<p>Fat tails and negative skew make the denominator bigger, so they LOWER the PSR.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pnl</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a Series or 1-D array of PnL per row (not cumulative).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>benchmark_sharpe</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the per-period Sharpe to beat. To use an annual
+Sharpe, divide it by the square root of 252 first for daily data.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.0</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A probability between 0 and 1. Above 0.95 is the usual "convincing" bar.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A PnL with mean exactly 0 gives 0.5 (coin flip).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>For tick data with lots of zero-PnL rows, aggregate to daily PnL
+first: the formula assumes rows are independent.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Autocorrelated PnL (today's PnL predicts tomorrow's, common with slow
+strategies) makes the number of rows look bigger than it really is, so PSR is too high.
+It says nothing about how many strategies you tried: that's the DSR.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">probabilistic_sharpe_ratio</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"pnl"</span><span class="p">])</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/advanced/overfitting.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 82</span>
+<span class="normal"> 83</span>
+<span class="normal"> 84</span>
+<span class="normal"> 85</span>
+<span class="normal"> 86</span>
+<span class="normal"> 87</span>
+<span class="normal"> 88</span>
+<span class="normal"> 89</span>
+<span class="normal"> 90</span>
+<span class="normal"> 91</span>
+<span class="normal"> 92</span>
+<span class="normal"> 93</span>
+<span class="normal"> 94</span>
+<span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">probabilistic_sharpe_ratio</span><span class="p">(</span><span class="n">pnl</span><span class="p">,</span> <span class="n">benchmark_sharpe</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""The probability that the TRUE per-period Sharpe ratio is above `benchmark_sharpe`.</span>
+
+<span class="sd">    Why you'd use it: a Sharpe of 0.1 per day from 30 days could easily be</span>
+<span class="sd">    luck. The same Sharpe from 1,000 days almost certainly isn't. PSR turns</span>
+<span class="sd">    "Sharpe + how much data + how fat-tailed" into one probability.</span>
+
+<span class="sd">    How it works (Bailey &amp; Lopez de Prado 2012; lecture A3 has the formula):</span>
+<span class="sd">    take the gap between your Sharpe and `benchmark_sharpe`, and divide it by</span>
+<span class="sd">    the standard error of the Sharpe. That standard error shrinks with more</span>
+<span class="sd">    rows, and grows when the PnL has negative skew (occasional big losses) or</span>
+<span class="sd">    fat tails (high kurtosis). The result is a z-score, and the standard</span>
+<span class="sd">    normal CDF turns it into a probability (a z-score of 0 gives 0.5, 1.645</span>
+<span class="sd">    gives 0.95).</span>
+
+<span class="sd">    Fat tails and negative skew make the denominator bigger, so they LOWER the PSR.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pnl: a Series or 1-D array of PnL per row (not cumulative).</span>
+<span class="sd">        benchmark_sharpe: the per-period Sharpe to beat. To use an annual</span>
+<span class="sd">            Sharpe, divide it by the square root of 252 first for daily data.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A probability between 0 and 1. Above 0.95 is the usual "convincing" bar.</span>
+<span class="sd">        A PnL with mean exactly 0 gives 0.5 (coin flip).</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        For tick data with lots of zero-PnL rows, aggregate to daily PnL</span>
+<span class="sd">        first: the formula assumes rows are independent.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Autocorrelated PnL (today's PnL predicts tomorrow's, common with slow</span>
+<span class="sd">        strategies) makes the number of rows look bigger than it really is, so PSR is too high.</span>
+<span class="sd">        It says nothing about how many strategies you tried: that's the DSR.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; probabilistic_sharpe_ratio(result["pnl"])</span>
+<span class="sd">    """</span>
+    <span class="n">pnl_values</span> <span class="o">=</span> <span class="n">_check_pnl</span><span class="p">(</span><span class="n">pnl</span><span class="p">)</span>
+    <span class="n">n_rows</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">)</span>
+    <span class="n">sharpe</span> <span class="o">=</span> <span class="n">pnl_values</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">/</span> <span class="n">pnl_values</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">variance_term</span> <span class="o">=</span> <span class="n">_sharpe_variance_term</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">,</span> <span class="n">sharpe</span><span class="p">)</span>
+    <span class="n">z_score</span> <span class="o">=</span> <span class="p">(</span><span class="n">sharpe</span> <span class="o">-</span> <span class="n">benchmark_sharpe</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">n_rows</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">variance_term</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">cdf</span><span class="p">(</span><span class="n">z_score</span><span class="p">))</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.advanced.overfitting.deflated_sharpe_ratio" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">deflated_sharpe_ratio</span>
+
+
+<a href="#systematic.advanced.overfitting.deflated_sharpe_ratio" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">deflated_sharpe_ratio</span><span class="p">(</span>
+    <span class="n">pnl</span><span class="p">,</span>
+    <span class="n">n_trials</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">trials_sharpe_std</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The PSR against the Sharpe the luckiest of <code>n_trials</code> useless strategies would have shown.</p>
+<p>Why you'd use it: you tried 50 parameter sets and kept the best. Even if
+all 50 were useless, the best one has a positive Sharpe just by luck. The
+DSR raises the bar to that "luckiest useless" Sharpe, then asks how likely
+your strategy beats it.</p>
+<p>How it works (lecture A3 has the formula): first estimate the Sharpe the
+luckiest of <code>n_trials</code> useless strategies would show. It grows with the
+number of variants you tried and with how much their Sharpe ratios spread
+out (<code>trials_sharpe_std</code>). Then the DSR is the PSR of your PnL with that
+Sharpe as the benchmark.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pnl</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>PnL per row of the strategy you picked (the winner).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>n_trials</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>how many variants you tried in total, including the winner.
+Count honestly: every parameter set, every idea you threw away.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>trials_sharpe_std</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the std of the per-period Sharpe ratios across all
+the variants. Best: compute it from your grid search. None =
+use 1 divided by the square root of (rows minus 1), the spread you'd get from pure noise.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A probability between 0 and 1. Never above the PSR, and it goes down as</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>n_trials</code> goes up. With <code>n_trials=1</code> it equals the PSR.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>If your variants are near-copies of each other (window 20 vs 21), they
+aren't really independent trials. Count clusters of similar variants
+instead of every single one.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>It only knows about the trials you tell it about. If you forget the
+30 ideas you tried last week, it can't deflate for them.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">deflated_sharpe_ratio</span><span class="p">(</span><span class="n">best_pnl</span><span class="p">,</span> <span class="n">n_trials</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/advanced/overfitting.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span>
+<span class="normal">155</span>
+<span class="normal">156</span>
+<span class="normal">157</span>
+<span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">deflated_sharpe_ratio</span><span class="p">(</span><span class="n">pnl</span><span class="p">,</span> <span class="n">n_trials</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">trials_sharpe_std</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""The PSR against the Sharpe the luckiest of `n_trials` useless strategies would have shown.</span>
+
+<span class="sd">    Why you'd use it: you tried 50 parameter sets and kept the best. Even if</span>
+<span class="sd">    all 50 were useless, the best one has a positive Sharpe just by luck. The</span>
+<span class="sd">    DSR raises the bar to that "luckiest useless" Sharpe, then asks how likely</span>
+<span class="sd">    your strategy beats it.</span>
+
+<span class="sd">    How it works (lecture A3 has the formula): first estimate the Sharpe the</span>
+<span class="sd">    luckiest of `n_trials` useless strategies would show. It grows with the</span>
+<span class="sd">    number of variants you tried and with how much their Sharpe ratios spread</span>
+<span class="sd">    out (`trials_sharpe_std`). Then the DSR is the PSR of your PnL with that</span>
+<span class="sd">    Sharpe as the benchmark.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pnl: PnL per row of the strategy you picked (the winner).</span>
+<span class="sd">        n_trials: how many variants you tried in total, including the winner.</span>
+<span class="sd">            Count honestly: every parameter set, every idea you threw away.</span>
+<span class="sd">        trials_sharpe_std: the std of the per-period Sharpe ratios across all</span>
+<span class="sd">            the variants. Best: compute it from your grid search. None =</span>
+<span class="sd">            use 1 divided by the square root of (rows minus 1), the spread you'd get from pure noise.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A probability between 0 and 1. Never above the PSR, and it goes down as</span>
+<span class="sd">        `n_trials` goes up. With `n_trials=1` it equals the PSR.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        If your variants are near-copies of each other (window 20 vs 21), they</span>
+<span class="sd">        aren't really independent trials. Count clusters of similar variants</span>
+<span class="sd">        instead of every single one.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        It only knows about the trials you tell it about. If you forget the</span>
+<span class="sd">        30 ideas you tried last week, it can't deflate for them.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; deflated_sharpe_ratio(best_pnl, n_trials=50)</span>
+<span class="sd">    """</span>
+    <span class="n">pnl_values</span> <span class="o">=</span> <span class="n">_check_pnl</span><span class="p">(</span><span class="n">pnl</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_trials</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="n">n_trials</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_trials must be a whole number &gt;= 1, got </span><span class="si">{</span><span class="n">n_trials</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">trials_sharpe_std</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Under "no strategy works", an estimated per-period Sharpe from n rows</span>
+        <span class="c1"># has a std of about 1 / sqrt(n - 1).</span>
+        <span class="n">trials_sharpe_std</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">trials_sharpe_std</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"trials_sharpe_std can't be negative, got </span><span class="si">{</span><span class="n">trials_sharpe_std</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">luckiest_useless_sharpe</span> <span class="o">=</span> <span class="n">_expected_max_sharpe</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">n_trials</span><span class="p">),</span> <span class="n">trials_sharpe_std</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">probabilistic_sharpe_ratio</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">,</span> <span class="n">benchmark_sharpe</span><span class="o">=</span><span class="n">luckiest_useless_sharpe</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.advanced.overfitting.minimum_track_record_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_track_record_length</span>
+
+
+<a href="#systematic.advanced.overfitting.minimum_track_record_length" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">minimum_track_record_length</span><span class="p">(</span>
+    <span class="n">pnl</span><span class="p">,</span>
+    <span class="n">benchmark_sharpe</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">confidence</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.95</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>How many rows of PnL you need before you can say "the true Sharpe beats the benchmark" with <code>confidence</code>.</p>
+<p>Why you'd use it: it answers "is 6 months of backtest enough?". It's the
+PSR formula solved for the number of rows: the number at which PSR would
+hit <code>confidence</code> (lecture A3 has the formula). The closer your Sharpe is
+to the benchmark, the more rows you need.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pnl</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>PnL per row.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>benchmark_sharpe</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>per-period Sharpe to beat.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>confidence</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>how sure you want to be, e.g. 0.95.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.95</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A number of rows (float). If you have fewer rows than this, your</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>track record is too short. <code>inf</code> if the Sharpe isn't above the benchmark</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>at all (no amount of data will help).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>The answer is in rows of YOUR data: days for daily PnL. Divide by 252
+for years.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>It plugs in the measured Sharpe as if it were the truth. If your
+Sharpe is inflated by overfitting, the MinTRL is too short.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">minimum_track_record_length</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"pnl"</span><span class="p">],</span> <span class="n">confidence</span><span class="o">=</span><span class="mf">0.95</span><span class="p">)</span> <span class="o">/</span> <span class="mi">252</span>   <span class="c1"># years</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/advanced/overfitting.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">minimum_track_record_length</span><span class="p">(</span><span class="n">pnl</span><span class="p">,</span> <span class="n">benchmark_sharpe</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">confidence</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.95</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""How many rows of PnL you need before you can say "the true Sharpe beats the benchmark" with `confidence`.</span>
+
+<span class="sd">    Why you'd use it: it answers "is 6 months of backtest enough?". It's the</span>
+<span class="sd">    PSR formula solved for the number of rows: the number at which PSR would</span>
+<span class="sd">    hit `confidence` (lecture A3 has the formula). The closer your Sharpe is</span>
+<span class="sd">    to the benchmark, the more rows you need.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pnl: PnL per row.</span>
+<span class="sd">        benchmark_sharpe: per-period Sharpe to beat.</span>
+<span class="sd">        confidence: how sure you want to be, e.g. 0.95.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A number of rows (float). If you have fewer rows than this, your</span>
+<span class="sd">        track record is too short. `inf` if the Sharpe isn't above the benchmark</span>
+<span class="sd">        at all (no amount of data will help).</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        The answer is in rows of YOUR data: days for daily PnL. Divide by 252</span>
+<span class="sd">        for years.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        It plugs in the measured Sharpe as if it were the truth. If your</span>
+<span class="sd">        Sharpe is inflated by overfitting, the MinTRL is too short.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; minimum_track_record_length(result["pnl"], confidence=0.95) / 252   # years</span>
+<span class="sd">    """</span>
+    <span class="n">pnl_values</span> <span class="o">=</span> <span class="n">_check_pnl</span><span class="p">(</span><span class="n">pnl</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">confidence</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"confidence must be between 0 and 1, got </span><span class="si">{</span><span class="n">confidence</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">sharpe</span> <span class="o">=</span> <span class="n">pnl_values</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">/</span> <span class="n">pnl_values</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">sharpe</span> <span class="o">&lt;=</span> <span class="n">benchmark_sharpe</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">)</span>
+    <span class="n">variance_term</span> <span class="o">=</span> <span class="n">_sharpe_variance_term</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">,</span> <span class="n">sharpe</span><span class="p">)</span>
+    <span class="n">z_needed</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="n">confidence</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">variance_term</span> <span class="o">*</span> <span class="p">(</span><span class="n">z_needed</span> <span class="o">/</span> <span class="p">(</span><span class="n">sharpe</span> <span class="o">-</span> <span class="n">benchmark_sharpe</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.advanced.overfitting.probability_of_backtest_overfitting" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">probability_of_backtest_overfitting</span>
+
+
+<a href="#systematic.advanced.overfitting.probability_of_backtest_overfitting" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">probability_of_backtest_overfitting</span><span class="p">(</span>
+    <span class="n">pnl_matrix</span><span class="p">:</span> <span class="n">DataFrame</span><span class="p">,</span> <span class="n">n_blocks</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>PBO via CSCV: how often the best-looking strategy in one half is below the median in the other half.</p>
+<p>Why you'd use it: this needs no formula for "how many trials". You give
+it the PnL of EVERY variant you tried, and it checks directly whether
+picking the best in-sample variant helps out of sample.</p>
+<p>How CSCV (combinatorially symmetric cross-validation) works:</p>
+<ol>
+<li>Cut the rows into <code>n_blocks</code> equal chunks in time order (never shuffle).</li>
+<li>For every way of choosing half the chunks (<code>math.comb(n_blocks, n_blocks // 2)</code> ways):
+   the chosen half is in-sample (IS), the other half is out-of-sample (OOS).</li>
+<li>Find the strategy with the best IS Sharpe.</li>
+<li>Rank all strategies by OOS Sharpe (1 = worst). Divide the winner's rank
+   by the number of strategies plus 1 to get a relative rank between 0
+   and 1: above 0.5 = the IS winner is above the OOS median, 0.5 or
+   below = at or below it. The code also keeps the <strong>logit</strong> of the
+   relative rank, which stretches a number between 0 and 1 onto the whole
+   number line: 0.5 goes to 0, numbers above 0.5 go positive, numbers
+   below go negative.</li>
+<li>PBO = the fraction of splits where the IS winner is at or below the
+   OOS median (logit of 0 or less).</li>
+</ol>
+<p>We use the rank convention of Bailey, Borwein, Lopez de Prado &amp; Zhu
+(2017): rank divided by (number of strategies + 1). (Some code counts
+"strategies beaten" over the number of strategies minus 1 instead; it gives slightly different numbers.)</p>
+<p>How to read it: 0.5 = picking the IS winner is a coin flip; it tells you
+nothing. Near 0 = the IS winner really is good OOS. Above 0.5 = picking
+the IS winner actively hurts: classic overfitting.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pnl_matrix</code>
+            </td>
+            <td>
+                  <code><span title="pandas.DataFrame">DataFrame</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>DataFrame of PnL, one row per period, one column per
+strategy variant (at least 2 columns), no NaNs.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>n_blocks</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>number of time chunks. Must be even. 10 gives 252 splits;
+16 gives 12,870, which is slower but smoother.</p>
+              </div>
+            </td>
+            <td>
+                  <code>10</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A dict with <code>pbo</code> (float between 0 and 1), <code>n_splits</code> (int) and</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>logits</code> (numpy array, one per split, for a histogram).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>It uses the per-period Sharpe to pick and rank. If you choose
+strategies by something else (total PnL, drawdown), change both
+<code>_sharpe_per_column</code> calls to that score.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Each half has only half the rows, so with short data every Sharpe is
+noisy and PBO drifts towards 0.5. If all your variants are nearly the
+same strategy, ranks are decided by tiny differences and PBO is noisy too.
+One PBO value is itself noisy: on pure-noise PnL it averages about 0.43
+but single runs range from 0.08 to 0.86 (lecture A3), so a value between
+about 0.3 and 0.7 is not evidence either way.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">pnl_matrix</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="n">window</span><span class="p">:</span> <span class="n">run_backtest</span><span class="p">(</span><span class="o">...</span><span class="p">)[</span><span class="s2">"pnl"</span><span class="p">]</span> <span class="k">for</span> <span class="n">window</span> <span class="ow">in</span> <span class="n">windows</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">probability_of_backtest_overfitting</span><span class="p">(</span><span class="n">pnl_matrix</span><span class="p">,</span> <span class="n">n_blocks</span><span class="o">=</span><span class="mi">10</span><span class="p">)[</span><span class="s2">"pbo"</span><span class="p">]</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/advanced/overfitting.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span>
+<span class="normal">274</span>
+<span class="normal">275</span>
+<span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">probability_of_backtest_overfitting</span><span class="p">(</span><span class="n">pnl_matrix</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">n_blocks</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""PBO via CSCV: how often the best-looking strategy in one half is below the median in the other half.</span>
+
+<span class="sd">    Why you'd use it: this needs no formula for "how many trials". You give</span>
+<span class="sd">    it the PnL of EVERY variant you tried, and it checks directly whether</span>
+<span class="sd">    picking the best in-sample variant helps out of sample.</span>
+
+<span class="sd">    How CSCV (combinatorially symmetric cross-validation) works:</span>
+
+<span class="sd">    1. Cut the rows into `n_blocks` equal chunks in time order (never shuffle).</span>
+<span class="sd">    2. For every way of choosing half the chunks (`math.comb(n_blocks, n_blocks // 2)` ways):</span>
+<span class="sd">       the chosen half is in-sample (IS), the other half is out-of-sample (OOS).</span>
+<span class="sd">    3. Find the strategy with the best IS Sharpe.</span>
+<span class="sd">    4. Rank all strategies by OOS Sharpe (1 = worst). Divide the winner's rank</span>
+<span class="sd">       by the number of strategies plus 1 to get a relative rank between 0</span>
+<span class="sd">       and 1: above 0.5 = the IS winner is above the OOS median, 0.5 or</span>
+<span class="sd">       below = at or below it. The code also keeps the **logit** of the</span>
+<span class="sd">       relative rank, which stretches a number between 0 and 1 onto the whole</span>
+<span class="sd">       number line: 0.5 goes to 0, numbers above 0.5 go positive, numbers</span>
+<span class="sd">       below go negative.</span>
+<span class="sd">    5. PBO = the fraction of splits where the IS winner is at or below the</span>
+<span class="sd">       OOS median (logit of 0 or less).</span>
+
+<span class="sd">    We use the rank convention of Bailey, Borwein, Lopez de Prado &amp; Zhu</span>
+<span class="sd">    (2017): rank divided by (number of strategies + 1). (Some code counts</span>
+<span class="sd">    "strategies beaten" over the number of strategies minus 1 instead; it gives slightly different numbers.)</span>
+
+<span class="sd">    How to read it: 0.5 = picking the IS winner is a coin flip; it tells you</span>
+<span class="sd">    nothing. Near 0 = the IS winner really is good OOS. Above 0.5 = picking</span>
+<span class="sd">    the IS winner actively hurts: classic overfitting.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        pnl_matrix: DataFrame of PnL, one row per period, one column per</span>
+<span class="sd">            strategy variant (at least 2 columns), no NaNs.</span>
+<span class="sd">        n_blocks: number of time chunks. Must be even. 10 gives 252 splits;</span>
+<span class="sd">            16 gives 12,870, which is slower but smoother.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A dict with `pbo` (float between 0 and 1), `n_splits` (int) and</span>
+<span class="sd">        `logits` (numpy array, one per split, for a histogram).</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        It uses the per-period Sharpe to pick and rank. If you choose</span>
+<span class="sd">        strategies by something else (total PnL, drawdown), change both</span>
+<span class="sd">        `_sharpe_per_column` calls to that score.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Each half has only half the rows, so with short data every Sharpe is</span>
+<span class="sd">        noisy and PBO drifts towards 0.5. If all your variants are nearly the</span>
+<span class="sd">        same strategy, ranks are decided by tiny differences and PBO is noisy too.</span>
+<span class="sd">        One PBO value is itself noisy: on pure-noise PnL it averages about 0.43</span>
+<span class="sd">        but single runs range from 0.08 to 0.86 (lecture A3), so a value between</span>
+<span class="sd">        about 0.3 and 0.7 is not evidence either way.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; pnl_matrix = pd.DataFrame({window: run_backtest(...)["pnl"] for window in windows})</span>
+<span class="sd">        &gt;&gt;&gt; probability_of_backtest_overfitting(pnl_matrix, n_blocks=10)["pbo"]</span>
+<span class="sd">    """</span>
+    <span class="n">pnl_values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">pnl_matrix</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">pnl_values</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">pnl_values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"pnl_matrix must be a table with one column per strategy and at least 2 strategies"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"pnl_matrix has NaNs or infinite values: drop the warm-up rows or fill them with 0 first"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_blocks</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="n">n_blocks</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">n_blocks</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_blocks must be an even whole number &gt;= 2, got </span><span class="si">{</span><span class="n">n_blocks</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">n_rows</span><span class="p">,</span> <span class="n">n_strategies</span> <span class="o">=</span> <span class="n">pnl_values</span><span class="o">.</span><span class="n">shape</span>
+    <span class="k">if</span> <span class="n">n_rows</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">n_blocks</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"need at least 2 rows per block (</span><span class="si">{</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n_blocks</span><span class="si">}</span><span class="s2"> rows), got </span><span class="si">{</span><span class="n">n_rows</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="c1"># Row numbers of each block, in time order. array_split copes with n_rows</span>
+    <span class="c1"># not dividing evenly (the first few blocks get one extra row).</span>
+    <span class="n">blocks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array_split</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_rows</span><span class="p">),</span> <span class="n">n_blocks</span><span class="p">)</span>
+
+    <span class="n">logits</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># combinations(range(10), 5) = every way to pick 5 of the 10 blocks, e.g. (0, 1, 2, 3, 4), (0, 1, 2, 3, 5), ...</span>
+    <span class="k">for</span> <span class="n">in_sample_blocks</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">n_blocks</span><span class="p">),</span> <span class="n">n_blocks</span> <span class="o">//</span> <span class="mi">2</span><span class="p">):</span>
+        <span class="n">in_sample_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">blocks</span><span class="p">[</span><span class="n">block</span><span class="p">]</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">in_sample_blocks</span><span class="p">])</span>
+        <span class="n">out_of_sample_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">blocks</span><span class="p">[</span><span class="n">block</span><span class="p">]</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_blocks</span><span class="p">)</span> <span class="k">if</span> <span class="n">block</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">in_sample_blocks</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="n">in_sample_sharpe</span> <span class="o">=</span> <span class="n">_sharpe_per_column</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">[</span><span class="n">in_sample_rows</span><span class="p">])</span>
+        <span class="n">out_of_sample_sharpe</span> <span class="o">=</span> <span class="n">_sharpe_per_column</span><span class="p">(</span><span class="n">pnl_values</span><span class="p">[</span><span class="n">out_of_sample_rows</span><span class="p">])</span>
+
+        <span class="c1"># The strategy you'd have picked if you only saw the in-sample half.</span>
+        <span class="n">picked</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">in_sample_sharpe</span><span class="p">))</span>
+        <span class="c1"># rankdata gives 1 to the worst OOS Sharpe and N to the best (ties share an average rank).</span>
+        <span class="n">out_of_sample_ranks</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">rankdata</span><span class="p">(</span><span class="n">out_of_sample_sharpe</span><span class="p">)</span>
+        <span class="n">relative_rank</span> <span class="o">=</span> <span class="n">out_of_sample_ranks</span><span class="p">[</span><span class="n">picked</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">n_strategies</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># "omega", strictly between 0 and 1</span>
+        <span class="n">logits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">relative_rank</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">relative_rank</span><span class="p">)))</span>  <span class="c1"># "lambda"</span>
+
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">logits</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"pbo"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">logits</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)),</span> <span class="s2">"n_splits"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">logits</span><span class="p">),</span> <span class="s2">"logits"</span><span class="p">:</span> <span class="n">logits</span><span class="p">}</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.advanced.overfitting.combinatorial_purged_cv_splits" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">combinatorial_purged_cv_splits</span>
+
+
+<a href="#systematic.advanced.overfitting.combinatorial_purged_cv_splits" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">combinatorial_purged_cv_splits</span><span class="p">(</span>
+    <span class="n">n_rows</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">n_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">n_test_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">embargo</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every way of using <code>n_test_groups</code> of <code>n_groups</code> time chunks as the test set, with a gap around each test chunk.</p>
+<p>Why you'd use it: walk-forward gives you ONE out-of-sample path, which is
+one draw of luck. CPCV tests on every combination of chunks, so you can
+stitch the test results into several full-length out-of-sample paths
+(see <code>cpcv_paths</code>) and look at the spread of their Sharpes.</p>
+<p>How it works:</p>
+<ol>
+<li>Cut rows 0..n_rows-1 into <code>n_groups</code> contiguous chunks (time order).</li>
+<li>For each way of choosing <code>n_test_groups</code> of the chunks as test chunks:
+   test = those chunks; train = every other row, EXCEPT rows within
+   <code>embargo</code> rows of a test chunk (before or after). That gap is the
+   <strong>purge/embargo</strong>: it stops a training row from overlapping a test row
+   through a rolling window or a multi-day target.</li>
+</ol>
+<p>Counts you can check: there are <code>math.comb(n_groups, n_test_groups)</code>
+splits, and every chunk is in the test set of exactly
+<code>math.comb(n_groups - 1, n_test_groups - 1)</code> of them.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>n_rows</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>number of rows in your data.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>n_groups</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>number of chunks. 6 to 10 is typical.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>n_test_groups</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>chunks per test set, between 1 and <code>n_groups - 1</code>.
+1 is ordinary k-fold (with purging).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>embargo</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>rows dropped from training on EACH side of every test chunk.
+Set it to at least your longest lookback window or target horizon.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="tuple">tuple</span>[<span title="numpy.ndarray">ndarray</span>, <span title="numpy.ndarray">ndarray</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A list of (train_rows, test_rows) pairs of numpy integer arrays, in</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="tuple">tuple</span>[<span title="numpy.ndarray">ndarray</span>, <span title="numpy.ndarray">ndarray</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the same format as <code>validation.walk_forward_splits</code>. Use them with</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="tuple">tuple</span>[<span title="numpy.ndarray">ndarray</span>, <span title="numpy.ndarray">ndarray</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>.iloc[...]</code>. Train and test never overlap.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>We embargo both sides because rolling-window features look backwards
+and multi-day targets look forwards. If you only have one of those,
+you could embargo one side only and keep a bit more training data.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>Unlike walk-forward, some training rows come AFTER the test rows. That's
+fine for checking whether a rule generalises, but it's not a
+simulation of live trading. Too big an embargo can empty the
+training set (then this raises ValueError).</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">splits</span> <span class="o">=</span> <span class="n">combinatorial_purged_cv_splits</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">prices</span><span class="p">),</span> <span class="n">n_groups</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">n_test_groups</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">embargo</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">train_rows</span><span class="p">,</span> <span class="n">test_rows</span> <span class="ow">in</span> <span class="n">splits</span><span class="p">:</span> <span class="o">...</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/advanced/overfitting.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span>
+<span class="normal">359</span>
+<span class="normal">360</span>
+<span class="normal">361</span>
+<span class="normal">362</span>
+<span class="normal">363</span>
+<span class="normal">364</span>
+<span class="normal">365</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span>
+<span class="normal">373</span>
+<span class="normal">374</span>
+<span class="normal">375</span>
+<span class="normal">376</span>
+<span class="normal">377</span>
+<span class="normal">378</span>
+<span class="normal">379</span>
+<span class="normal">380</span>
+<span class="normal">381</span>
+<span class="normal">382</span>
+<span class="normal">383</span>
+<span class="normal">384</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span>
+<span class="normal">388</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span>
+<span class="normal">392</span>
+<span class="normal">393</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
+<span class="normal">396</span>
+<span class="normal">397</span>
+<span class="normal">398</span>
+<span class="normal">399</span>
+<span class="normal">400</span>
+<span class="normal">401</span>
+<span class="normal">402</span>
+<span class="normal">403</span>
+<span class="normal">404</span>
+<span class="normal">405</span>
+<span class="normal">406</span>
+<span class="normal">407</span>
+<span class="normal">408</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">combinatorial_purged_cv_splits</span><span class="p">(</span>
+    <span class="n">n_rows</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_test_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">embargo</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Every way of using `n_test_groups` of `n_groups` time chunks as the test set, with a gap around each test chunk.</span>
+
+<span class="sd">    Why you'd use it: walk-forward gives you ONE out-of-sample path, which is</span>
+<span class="sd">    one draw of luck. CPCV tests on every combination of chunks, so you can</span>
+<span class="sd">    stitch the test results into several full-length out-of-sample paths</span>
+<span class="sd">    (see `cpcv_paths`) and look at the spread of their Sharpes.</span>
+
+<span class="sd">    How it works:</span>
+
+<span class="sd">    1. Cut rows 0..n_rows-1 into `n_groups` contiguous chunks (time order).</span>
+<span class="sd">    2. For each way of choosing `n_test_groups` of the chunks as test chunks:</span>
+<span class="sd">       test = those chunks; train = every other row, EXCEPT rows within</span>
+<span class="sd">       `embargo` rows of a test chunk (before or after). That gap is the</span>
+<span class="sd">       **purge/embargo**: it stops a training row from overlapping a test row</span>
+<span class="sd">       through a rolling window or a multi-day target.</span>
+
+<span class="sd">    Counts you can check: there are `math.comb(n_groups, n_test_groups)`</span>
+<span class="sd">    splits, and every chunk is in the test set of exactly</span>
+<span class="sd">    `math.comb(n_groups - 1, n_test_groups - 1)` of them.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        n_rows: number of rows in your data.</span>
+<span class="sd">        n_groups: number of chunks. 6 to 10 is typical.</span>
+<span class="sd">        n_test_groups: chunks per test set, between 1 and `n_groups - 1`.</span>
+<span class="sd">            1 is ordinary k-fold (with purging).</span>
+<span class="sd">        embargo: rows dropped from training on EACH side of every test chunk.</span>
+<span class="sd">            Set it to at least your longest lookback window or target horizon.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A list of (train_rows, test_rows) pairs of numpy integer arrays, in</span>
+<span class="sd">        the same format as `validation.walk_forward_splits`. Use them with</span>
+<span class="sd">        `.iloc[...]`. Train and test never overlap.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        We embargo both sides because rolling-window features look backwards</span>
+<span class="sd">        and multi-day targets look forwards. If you only have one of those,</span>
+<span class="sd">        you could embargo one side only and keep a bit more training data.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        Unlike walk-forward, some training rows come AFTER the test rows. That's</span>
+<span class="sd">        fine for checking whether a rule generalises, but it's not a</span>
+<span class="sd">        simulation of live trading. Too big an embargo can empty the</span>
+<span class="sd">        training set (then this raises ValueError).</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; splits = combinatorial_purged_cv_splits(len(prices), n_groups=6, n_test_groups=2, embargo=20)</span>
+<span class="sd">        &gt;&gt;&gt; for train_rows, test_rows in splits: ...</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"n_rows"</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">),</span> <span class="p">(</span><span class="s2">"n_groups"</span><span class="p">,</span> <span class="n">n_groups</span><span class="p">),</span> <span class="p">(</span><span class="s2">"n_test_groups"</span><span class="p">,</span> <span class="n">n_test_groups</span><span class="p">),</span> <span class="p">(</span><span class="s2">"embargo"</span><span class="p">,</span> <span class="n">embargo</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a whole number, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">2</span> <span class="o">&lt;=</span> <span class="n">n_groups</span> <span class="o">&lt;=</span> <span class="n">n_rows</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_groups must be between 2 and n_rows (</span><span class="si">{</span><span class="n">n_rows</span><span class="si">}</span><span class="s2">), got </span><span class="si">{</span><span class="n">n_groups</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">n_test_groups</span> <span class="o">&lt;</span> <span class="n">n_groups</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_test_groups must be between 1 and n_groups - 1 = </span><span class="si">{</span><span class="n">n_groups</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">n_test_groups</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">embargo</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"embargo can't be negative, got </span><span class="si">{</span><span class="n">embargo</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="n">groups</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array_split</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_rows</span><span class="p">),</span> <span class="n">n_groups</span><span class="p">)</span>
+    <span class="n">splits</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">test_groups</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">n_groups</span><span class="p">),</span> <span class="n">n_test_groups</span><span class="p">):</span>
+        <span class="n">test_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">groups</span><span class="p">[</span><span class="n">group</span><span class="p">]</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">test_groups</span><span class="p">])</span>
+        <span class="c1"># Start with every row allowed in training, then knock out the test chunks plus the embargo around them.</span>
+        <span class="n">allowed_in_training</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_rows</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">test_groups</span><span class="p">:</span>
+            <span class="n">first_row</span><span class="p">,</span> <span class="n">last_row</span> <span class="o">=</span> <span class="n">groups</span><span class="p">[</span><span class="n">group</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">groups</span><span class="p">[</span><span class="n">group</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">allowed_in_training</span><span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">first_row</span> <span class="o">-</span> <span class="n">embargo</span><span class="p">)</span> <span class="p">:</span> <span class="n">last_row</span> <span class="o">+</span> <span class="n">embargo</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">train_rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">allowed_in_training</span><span class="p">)</span>  <span class="c1"># the row numbers that are still True</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">train_rows</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the embargo removed every training row: use a smaller embargo or fewer test groups"</span><span class="p">)</span>
+        <span class="n">splits</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">train_rows</span><span class="p">,</span> <span class="n">test_rows</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">splits</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="systematic.advanced.overfitting.cpcv_paths" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">cpcv_paths</span>
+
+
+<a href="#systematic.advanced.overfitting.cpcv_paths" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">cpcv_paths</span><span class="p">(</span><span class="n">n_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_test_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Which CPCV split supplies each chunk of each full-length backtest path.</p>
+<p>Why you'd use it: every chunk gets tested
+<code>math.comb(n_groups - 1, n_test_groups - 1)</code> times across the splits. Line those test results up and you get that
+many complete out-of-sample histories ("paths"), each covering every
+chunk exactly once. One Sharpe per path = a distribution, not a single number.</p>
+<p>The rule (Lopez de Prado, AFML chapter 12): for chunk <span class="arithmatex">\(g\)</span>, list the splits
+that test <span class="arithmatex">\(g\)</span> in the order <code>combinatorial_purged_cv_splits</code> returns them.
+Path <span class="arithmatex">\(p\)</span> uses the <span class="arithmatex">\(p\)</span>-th one. So every (split, chunk) test result is used in
+exactly one path.</p>
+<p>Number of paths: <code>math.comb(n_groups - 1, n_test_groups - 1)</code>, which is the
+number of splits times <code>n_test_groups / n_groups</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>n_groups</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the value you gave <code>combinatorial_purged_cv_splits</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>n_test_groups</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the value you gave it too.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>An int numpy array of shape (n_paths, n_groups). Entry [path, group]</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>is the split number (position in the splits list) whose test</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>result fills that chunk of that path.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Changing this for your data:</summary>
+  <p>To build path <span class="arithmatex">\(p\)</span>'s PnL: for each chunk <span class="arithmatex">\(g\)</span>, take the test PnL of split
+<code>paths[p, g]</code> on chunk <span class="arithmatex">\(g\)</span>'s rows, and glue the chunks together in order.</p>
+</details>
+
+<details class="warning" open>
+  <summary>When it breaks:</summary>
+  <p>The paths share training data, so their Sharpes are correlated. The
+spread across paths understates the true uncertainty a bit.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">paths</span> <span class="o">=</span> <span class="n">cpcv_paths</span><span class="p">(</span><span class="n">n_groups</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">n_test_groups</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># shape (5, 6)</span>
+</code></pre></div>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>systematic/advanced/overfitting.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">411</span>
+<span class="normal">412</span>
+<span class="normal">413</span>
+<span class="normal">414</span>
+<span class="normal">415</span>
+<span class="normal">416</span>
+<span class="normal">417</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span>
+<span class="normal">426</span>
+<span class="normal">427</span>
+<span class="normal">428</span>
+<span class="normal">429</span>
+<span class="normal">430</span>
+<span class="normal">431</span>
+<span class="normal">432</span>
+<span class="normal">433</span>
+<span class="normal">434</span>
+<span class="normal">435</span>
+<span class="normal">436</span>
+<span class="normal">437</span>
+<span class="normal">438</span>
+<span class="normal">439</span>
+<span class="normal">440</span>
+<span class="normal">441</span>
+<span class="normal">442</span>
+<span class="normal">443</span>
+<span class="normal">444</span>
+<span class="normal">445</span>
+<span class="normal">446</span>
+<span class="normal">447</span>
+<span class="normal">448</span>
+<span class="normal">449</span>
+<span class="normal">450</span>
+<span class="normal">451</span>
+<span class="normal">452</span>
+<span class="normal">453</span>
+<span class="normal">454</span>
+<span class="normal">455</span>
+<span class="normal">456</span>
+<span class="normal">457</span>
+<span class="normal">458</span>
+<span class="normal">459</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">cpcv_paths</span><span class="p">(</span><span class="n">n_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_test_groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Which CPCV split supplies each chunk of each full-length backtest path.</span>
+
+<span class="sd">    Why you'd use it: every chunk gets tested</span>
+<span class="sd">    `math.comb(n_groups - 1, n_test_groups - 1)` times across the splits. Line those test results up and you get that</span>
+<span class="sd">    many complete out-of-sample histories ("paths"), each covering every</span>
+<span class="sd">    chunk exactly once. One Sharpe per path = a distribution, not a single number.</span>
+
+<span class="sd">    The rule (Lopez de Prado, AFML chapter 12): for chunk $g$, list the splits</span>
+<span class="sd">    that test $g$ in the order `combinatorial_purged_cv_splits` returns them.</span>
+<span class="sd">    Path $p$ uses the $p$-th one. So every (split, chunk) test result is used in</span>
+<span class="sd">    exactly one path.</span>
+
+<span class="sd">    Number of paths: `math.comb(n_groups - 1, n_test_groups - 1)`, which is the</span>
+<span class="sd">    number of splits times `n_test_groups / n_groups`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        n_groups: the value you gave `combinatorial_purged_cv_splits`.</span>
+<span class="sd">        n_test_groups: the value you gave it too.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        An int numpy array of shape (n_paths, n_groups). Entry [path, group]</span>
+<span class="sd">        is the split number (position in the splits list) whose test</span>
+<span class="sd">        result fills that chunk of that path.</span>
+
+<span class="sd">    Note: Changing this for your data:</span>
+<span class="sd">        To build path $p$'s PnL: for each chunk $g$, take the test PnL of split</span>
+<span class="sd">        `paths[p, g]` on chunk $g$'s rows, and glue the chunks together in order.</span>
+
+<span class="sd">    Warning: When it breaks:</span>
+<span class="sd">        The paths share training data, so their Sharpes are correlated. The</span>
+<span class="sd">        spread across paths understates the true uncertainty a bit.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        &gt;&gt;&gt; paths = cpcv_paths(n_groups=6, n_test_groups=2)   # shape (5, 6)</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"n_groups"</span><span class="p">,</span> <span class="n">n_groups</span><span class="p">),</span> <span class="p">(</span><span class="s2">"n_test_groups"</span><span class="p">,</span> <span class="n">n_test_groups</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a whole number, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">n_test_groups</span> <span class="o">&lt;</span> <span class="n">n_groups</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_test_groups must be between 1 and n_groups - 1, got </span><span class="si">{</span><span class="n">n_test_groups</span><span class="si">}</span><span class="s2"> with n_groups = </span><span class="si">{</span><span class="n">n_groups</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">all_test_sets</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">itertools</span><span class="o">.</span><span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">n_groups</span><span class="p">),</span> <span class="n">n_test_groups</span><span class="p">))</span>
+    <span class="n">n_paths</span> <span class="o">=</span> <span class="n">comb</span><span class="p">(</span><span class="n">n_groups</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n_test_groups</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">n_paths</span><span class="p">,</span> <span class="n">n_groups</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_groups</span><span class="p">):</span>
+        <span class="c1"># The split numbers (positions in the list) whose test set contains this chunk, in order.</span>
+        <span class="n">splits_testing_group</span> <span class="o">=</span> <span class="p">[</span><span class="n">split_number</span> <span class="k">for</span> <span class="n">split_number</span><span class="p">,</span> <span class="n">test_set</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">all_test_sets</span><span class="p">)</span> <span class="k">if</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">test_set</span><span class="p">]</span>
+        <span class="n">paths</span><span class="p">[:,</span> <span class="n">group</span><span class="p">]</span> <span class="o">=</span> <span class="n">splits_testing_group</span>  <span class="c1"># path p gets the p-th one</span>
+    <span class="k">return</span> <span class="n">paths</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.top", "navigation.indexes", "content.code.copy", "toc.follow", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/mathjax.js"></script>
+      
+        <script src="../../../javascripts/tables.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

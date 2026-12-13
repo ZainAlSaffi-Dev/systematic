@@ -1,0 +1,48 @@
+/* Tables that pandas draws inside the lecture pages (display(table) in a notebook). */
+.jupyter-wrapper table.dataframe {
+  margin: 0.5em auto 1em 0.3rem !important;   /* line up with the text output, not centred */
+  font-size: 0.72rem;
+  border-collapse: collapse;
+  border: 1px solid var(--md-default-fg-color--lighter);
+}
+.jupyter-wrapper table.dataframe th,
+.jupyter-wrapper table.dataframe td {
+  padding: 0.45em 0.9em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;    /* digits line up in columns */
+  border: none;
+}
+/* Header row: the column names. */
+.jupyter-wrapper table.dataframe thead th {
+  background: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+  font-weight: 700;
+}
+/* First column: the index (the row labels). */
+.jupyter-wrapper table.dataframe tbody th {
+  background: var(--md-default-fg-color--lightest);
+  font-weight: 700;
+  border-right: 1px solid var(--md-default-fg-color--lighter);
+}
+.jupyter-wrapper table.dataframe tbody tr:nth-child(even) td {
+  background: rgba(127, 127, 127, 0.08);
+}
+.jupyter-wrapper table.dataframe tbody tr:hover td {
+  background: rgba(63, 81, 181, 0.12);
+}
+/* Cells marked by javascripts/tables.js. */
+.jupyter-wrapper table.dataframe td.cell-nan {
+  background: rgba(244, 67, 54, 0.22) !important;
+  color: #c62828;
+  font-weight: 700;
+}
+.jupyter-wrapper table.dataframe td.cell-true {
+  background: rgba(76, 175, 80, 0.22) !important;
+  font-weight: 700;
+}
+.jupyter-wrapper table.dataframe td.cell-false {
+  color: var(--md-default-fg-color--light);
+}
+[data-md-color-scheme="slate"] .jupyter-wrapper table.dataframe td.cell-nan {
+  color: #ff8a80;
+}

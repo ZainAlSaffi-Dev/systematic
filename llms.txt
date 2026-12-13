@@ -1,0 +1,91 @@
+# systematic
+
+> A beginner-friendly reference library for statistical arbitrage
+
+A Python library and lecture course for statistical arbitrage, written for traders who are new to coding. Two longer files hold the content itself: [llms-small.txt](https://zainalsaffi-dev.github.io/systematic/llms-small.txt) is the rules, a digest of every lecture and every function signature in one short file, and [llms-full.txt](https://zainalsaffi-dev.github.io/systematic/llms-full.txt) is every lecture, docs page and source file in full.
+
+## Docs
+
+- [Home](https://zainalsaffi-dev.github.io/systematic/index.md)
+
+## Getting started
+
+- [How this library works](https://zainalsaffi-dev.github.io/systematic/conventions.md)
+
+## Coding
+
+- [00 Python crash course](https://zainalsaffi-dev.github.io/systematic/notebooks/00_python_crash_course.md)
+- [00b pandas crash course](https://zainalsaffi-dev.github.io/systematic/notebooks/00b_pandas_crash_course.md)
+- [00c Fast code, vectorisation and Numba](https://zainalsaffi-dev.github.io/systematic/notebooks/00c_fast_code.md): timing code, why a Python loop is slow, array calls in place of loops, Numba `@njit` for loops with state, `prange` across threads, constant-time rolling updates, faster loading.
+- [01 Data and order books](https://zainalsaffi-dev.github.io/systematic/notebooks/01_data_and_orderbooks.md): turning an order book (columns `bid_price_i, bid_volume_i, ask_price_i, ask_volume_i`, NaN = empty level) into one price per timestamp, building the `prices` table, and the PICNIC_BASKET1 premium.
+
+## Statistics
+
+- [02a Hypothesis tests and stationarity](https://zainalsaffi-dev.github.io/systematic/notebooks/02a_hypothesis_tests_and_stationarity.md): p-values, errors and power; stationarity and unit roots; the ADF and KPSS tests and how to combine them.
+- [02b Cointegration](https://zainalsaffi-dev.github.io/systematic/notebooks/02b_cointegration.md): spurious regression; Engle-Granger for two assets; Johansen for several; a borderline real pair.
+- [02c Diagnostics and multiple testing](https://zainalsaffi-dev.github.io/systematic/notebooks/02c_diagnostics_and_multiple_testing.md): Hurst, variance ratio, Ljung-Box, Jarque-Bera; Benjamini-Hochberg; the pair screen and the tradeable-spread flow.
+- [02d ACF, PACF and ARIMA](https://zainalsaffi-dev.github.io/systematic/notebooks/02d_acf_pacf_arima.md): lag-by-lag memory; fitting and checking ARIMA; forecasts; the Granger test (section 13); `plots.plot_series_summary` (section 14).
+
+## Strategies
+
+- [03 Pairs trading with Bollinger bands](https://zainalsaffi-dev.github.io/systematic/notebooks/03_pairs_bollinger.md): the full pairs trade on a spread $A_t - \hat\beta B_t$: hedge ratio by OLS, rolling z-score and Bollinger bands, an entry/exit state machine, share sizing, and the checks that expose a false edge.
+- [04 Ornstein-Uhlenbeck](https://zainalsaffi-dev.github.io/systematic/notebooks/04_ornstein_uhlenbeck.md): the OU (mean-reverting AR(1)) model of a spread, fitted by OLS of today on yesterday, giving a mean, a half-life and an equilibrium std for constant bands and holding times.
+- [05 Basket and ETF arbitrage](https://zainalsaffi-dev.github.io/systematic/notebooks/05_basket_etf_arb.md): creation/redemption arbitrage, basket NAV and premium, the no-arbitrage cost band, hedged vs unhedged trades, z-score and cost-band rules, rebuilding an index.
+
+## Backtesting
+
+- [06 Backtesting](https://zainalsaffi-dev.github.io/systematic/notebooks/06_backtesting.md): how `backtest.run_backtest` books PnL from target positions, costs and limits; the `backtest.performance_metrics` numbers; the perfect-foresight ceiling.
+- [06b The backtest dashboard](https://zainalsaffi-dev.github.io/systematic/notebooks/06b_backtest_dashboard.md): the tables `trade_log`, `round_trips` and `decision_log`, the optional log, the report of `backtest.run_full_backtest`, the plotly charts in `backtest.charts` and the HTML dashboard.
+- [07 Validation](https://zainalsaffi-dev.github.io/systematic/notebooks/07_validation.md): selection luck, time-ordered splits, grid search, walk-forward with embargo, block bootstrap intervals, paired bootstrap, Monte Carlo on resampled prices. Purging is not taught.
+
+## Machine learning
+
+- [08a ML foundations and linear models](https://zainalsaffi-dev.github.io/systematic/notebooks/08a_ml_foundations_and_linear_models.md): features, target, $R^2$, IC, hit rate, leakage, walk-forward; OLS, ridge, lasso (regression) and logistic regression (classification).
+- [08b Nonlinear models, PCA and trading](https://zainalsaffi-dev.github.io/systematic/notebooks/08b_nonlinear_models_pca_and_trading.md): trees, bias-variance, random forests, gradient boosting, SVM/SVR (regression and classification), PCA (unsupervised), forecasts as backtested positions.
+
+## Case study
+
+- [09 Case study, researching a pair](https://zainalsaffi-dev.github.io/systematic/notebooks/09_case_study_pair_research.md): one complete research study of the OAK/ELM pair (anonymised practice data; prices, dates and sizes altered), in four parts: the data, the diagnosis, the model and the trade, judging the work. The lecture writes its own event-driven backtest at quoted prices and sizes and does not import `systematic.backtest`.
+- [09b Case study gotchas](https://zainalsaffi-dev.github.io/systematic/notebooks/09b_case_study_gotchas.md): fourteen mistakes made or nearly made in the lecture 09 pair study (anonymised practice data, OAK and ELM; prices, dates and sizes altered), each shown on the data with the wrong and the right result side by side.
+
+## Advanced
+
+- [A1 PCA factor stat arb](https://zainalsaffi-dev.github.io/systematic/notebooks/advanced/A1_pca_factor_stat_arb.md): splitting many assets' returns into a few common factors by PCA, keeping only factors above the noise edge, and trading the residual each asset has left after the factors (eigenportfolio stat arb).
+- [A2 VECM error correction](https://zainalsaffi-dev.github.io/systematic/notebooks/advanced/A2_vecm_error_correction.md): the vector error correction model (VECM) for two or more cointegrated prices: which combinations are stationary ($\beta$), how fast each asset corrects towards them ($\alpha$), and a trading signal from the model's forecast of each asset's next change.
+- [A3 Overfitting statistics](https://zainalsaffi-dev.github.io/systematic/notebooks/advanced/A3_overfitting_statistics.md): telling a Sharpe ratio earned by skill from one found by trying many strategies and keeping the best: PSR, MinTRL, DSR, PBO and CPCV.
+- [A4 Shrinkage](https://zainalsaffi-dev.github.io/systematic/notebooks/advanced/A4_shrinkage.md): pulling noisy estimates towards a common value to lower total error (James-Stein, Tweedie), and cleaning a covariance matrix (Marchenko-Pastur clipping, Ledoit-Wolf) before building a minimum-variance portfolio.
+- [A5 Kalman hedge ratio](https://zainalsaffi-dev.github.io/systematic/notebooks/advanced/A5_kalman_hedge_ratio.md): a Kalman filter that re-estimates a pair's hedge ratio $h_t$ and intercept $c_t$ every row from past rows only, so the spread stays centred when the ratio drifts.
+
+## Reference
+
+- [Glossary](https://zainalsaffi-dev.github.io/systematic/glossary.md)
+
+## Cheat sheets
+
+- [Statistical tests](https://zainalsaffi-dev.github.io/systematic/cheatsheets/statistical_tests.md)
+- [Strategies](https://zainalsaffi-dev.github.io/systematic/cheatsheets/strategies.md)
+- [ML models](https://zainalsaffi-dev.github.io/systematic/cheatsheets/ml_models.md)
+
+## API reference
+
+- [data](https://zainalsaffi-dev.github.io/systematic/api/data.md)
+- [orderbook](https://zainalsaffi-dev.github.io/systematic/api/orderbook.md)
+- [signals](https://zainalsaffi-dev.github.io/systematic/api/signals.md)
+- [stats_tests](https://zainalsaffi-dev.github.io/systematic/api/stats_tests.md)
+- [plots](https://zainalsaffi-dev.github.io/systematic/api/plots.md)
+- [ou](https://zainalsaffi-dev.github.io/systematic/api/ou.md)
+- [strategies](https://zainalsaffi-dev.github.io/systematic/api/strategies.md)
+- [backtest](https://zainalsaffi-dev.github.io/systematic/api/backtest.md)
+- [validation](https://zainalsaffi-dev.github.io/systematic/api/validation.md)
+- [ml](https://zainalsaffi-dev.github.io/systematic/api/ml.md)
+- [advanced.factors](https://zainalsaffi-dev.github.io/systematic/api/advanced/factors.md)
+- [advanced.vecm](https://zainalsaffi-dev.github.io/systematic/api/advanced/vecm.md)
+- [advanced.overfitting](https://zainalsaffi-dev.github.io/systematic/api/advanced/overfitting.md)
+- [advanced.shrinkage](https://zainalsaffi-dev.github.io/systematic/api/advanced/shrinkage.md)
+- [advanced.kalman](https://zainalsaffi-dev.github.io/systematic/api/advanced/kalman.md)
+
+## Optional
+
+- [Setup](https://zainalsaffi-dev.github.io/systematic/setup.md)
+- [Further reading](https://zainalsaffi-dev.github.io/systematic/further_reading.md)
+- [Using an AI assistant](https://zainalsaffi-dev.github.io/systematic/ai_context.md)
