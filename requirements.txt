@@ -1,0 +1,9 @@
+# Everything the lectures need, at the exact versions they were tested with.
+# Run this from the project folder, with your environment active:
+#
+#     pip install -r requirements.txt
+#
+# Line 1 below pins every package to the version listed in constraints.txt.
+# Line 2 installs this library in editable mode, with the lecture tools (Jupyter, pytest, Numba).
+-c constraints.txt
+-e .[dev]

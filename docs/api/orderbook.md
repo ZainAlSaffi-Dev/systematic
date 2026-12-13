@@ -2,7 +2,7 @@
 
 ## Which price do I want?
 
-An order book has many prices in it, and a strategy needs one number per timestamp. These are the ways this module gets that number. $b$ and $a$ are the best bid and best ask, $V_b$ and $V_a$ their volumes; $\text{VWAP}_{bid}$ and $\text{VWAP}_{ask}$ are each side's volume-weighted average price over its levels.
+An order book has many prices in it, and a strategy needs one number per timestamp. The table below lists the ways this module gets that number. In the formulas $b$ and $a$ are the best bid and the best ask and $V_b$ and $V_a$ are their volumes, while $\text{VWAP}_{bid}$ and $\text{VWAP}_{ask}$ are each side's volume-weighted average price over its levels, which is the average of that side's prices with each level weighted by its volume.
 
 | Function | Formula | Reads | Use it when |
 |---|---|---|---|

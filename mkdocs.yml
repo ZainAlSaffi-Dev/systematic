@@ -91,6 +91,7 @@ nav:
       - 05 Basket and ETF arbitrage: notebooks/05_basket_etf_arb.ipynb
   - Backtesting:
       - 06 Backtesting: notebooks/06_backtesting.ipynb
+      - 06b The backtest dashboard: notebooks/06b_backtest_dashboard.ipynb
       - 07 Validation: notebooks/07_validation.ipynb
   - Machine learning:
       - 08a ML foundations and linear models: notebooks/08a_ml_foundations_and_linear_models.ipynb

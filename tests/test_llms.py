@@ -13,7 +13,7 @@ yaml = pytest.importorskip("yaml")  # installed with mkdocs (the docs extra)
 REPO = Path(__file__).resolve().parent.parent
 DIGESTS = REPO / "llms" / "digests"
 # Lectures that are in the nav of a working copy but have no digest yet.
-PENDING_DIGESTS = {"06b_backtest_dashboard"}
+PENDING_DIGESTS: set[str] = set()
 # The short module names a digest may call, and the package each one lives in.
 MODULES = {
     **{name: f"systematic.{name}" for name in ("data", "orderbook", "signals", "stats_tests", "plots", "ou", "strategies", "backtest", "validation", "ml")},
@@ -57,8 +57,10 @@ def test_index_follows_the_llms_txt_format(built, settings):
 
 
 def test_small_file_fits_the_budget(built):
-    # About 30,000 tokens at four characters a token.
-    assert len((built / "llms-small.txt").read_text()) < 120_000
+    # About 32,000 tokens at four characters a token. Raised from 120,000: the glossary and the
+    # cheat sheets, which are copied in whole, were rewritten in fuller sentences, and lecture 06b
+    # added a digest. A new lecture adds up to 3,200 characters, so trim a page before raising it again.
+    assert len((built / "llms-small.txt").read_text()) < 130_000
 
 
 def test_every_public_function_is_in_the_small_file(built):

@@ -2,7 +2,7 @@
 
 A reference library for building a **Delta-1 statistical arbitrage** project. It's written for people who haven't coded much.
 
-**Delta-1** means the products move one-for-one with their underlying: stocks, ETFs, futures, baskets. No options. **Statistical arbitrage** means finding prices that are tied together (a pair, a basket and its parts) and trading them when they drift apart, betting they come back together.
+**Delta-1** means each product moves one-for-one with its underlying, the asset its price is based on, which covers stocks, ETFs, futures and baskets but not options. **Statistical arbitrage** means finding prices that are tied together (a pair, a basket and its parts) and trading them when they drift apart, betting they come back together.
 
 ## How to use this site
 
@@ -62,6 +62,7 @@ The lectures are in seven groups, and each group has its own heading in the menu
     Turning positions into profit and loss, and checking that a result holds on new data.
 
     - [06 Backtesting](notebooks/06_backtesting.ipynb)
+    - [06b The backtest dashboard](notebooks/06b_backtest_dashboard.ipynb)
     - [07 Validation](notebooks/07_validation.ipynb)
 
 -   **Machine learning**
@@ -124,6 +125,7 @@ The lectures are in seven groups, and each group has its own heading in the menu
 | Pairs trading with Bollinger bands, the Ornstein-Uhlenbeck model | Lectures 03-04 |
 | Basket / ETF arbitrage, creation and redemption | Lecture 05 |
 | Backtesting, train/test, walk-forward, bootstrap | Lectures 06-07 |
+| Trade logs, round trips, interactive charts and the backtest dashboard | Lecture 06b |
 | ML models: which one for which problem | Lectures 08a-08b |
 | A full research walkthrough on a raw quote file, and the mistakes at each stage | Lectures 09 and 09b |
 | Advanced: PCA factors, VECM, overfitting stats, shrinkage, Kalman filter | Lectures A1-A5 |
@@ -134,6 +136,6 @@ The lectures are in seven groups, and each group has its own heading in the menu
 git clone https://github.com/ZainAlSaffi-Dev/systematic.git
 cd systematic
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -r requirements.txt
 jupyter lab
 ```

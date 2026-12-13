@@ -30,7 +30,7 @@ backtest.set_logging(False)                   # silent again
 
 ## When your data doesn't fit
 
-Every file in the folder is one job, and every function takes plain pandas objects. Use the pieces your data can fill:
+Every file in the folder does one job and every function takes plain pandas objects, so you can use only the pieces your data can fill:
 
 | You have | Use |
 |---|---|
@@ -38,7 +38,7 @@ Every file in the folder is one job, and every function takes plain pandas objec
 | Only a PnL series (from `validation.walk_forward_backtest`, which refits the strategy on a rolling window, or from another simulator) | `report_from_pnl`, then `save_dashboard`, or one of `charts.equity_chart`, `charts.period_pnl_chart`, `charts.pnl_histogram`, `charts.rolling_sharpe_chart` |
 | Prices and your own table of fills | `charts.trades_chart(price, trades)` with columns `time`, `side`, `units`, `price` |
 | PnL per asset from somewhere else | `charts.asset_pnl_chart` and `charts.asset_totals_chart` |
-| A report you built yourself | `build_dashboard({"result": ..., "trades": ..., "prices": ...})`: it draws the tabs it has data for. Only `result` is required |
+| A report you built yourself | `build_dashboard({"result": ..., "trades": ..., "prices": ...})`, which draws the tabs it has data for. Only `result` is required |
 
 Each file says at the top which other files it needs, so you can copy only those into your own project.
 

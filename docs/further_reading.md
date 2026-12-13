@@ -1,6 +1,6 @@
 # Further reading: how other people approach it
 
-Four places on GitHub where other people publish their research and trading code. Read them after the lectures they connect to. Each entry says what the repository is, what to read in it, which lecture covers the same idea, and where it differs from this course.
+This page lists four places on GitHub where other people publish their research and trading code, and each one is best read after the lectures it connects to. Each entry says what the repository is, what to read in it, which lecture covers the same idea, and where it differs from this course.
 
 None of this code is part of the `systematic` library, and none of it is needed to run the lectures. GitHub shows notebooks and README files in the browser, so you can read all of it without installing anything.
 
@@ -21,7 +21,7 @@ A competition differs from a real market in ways that change which strategies wo
 - **Position limits are fixed and small, and there are no fees.** A rule that earns one tick per trade is profitable there and may lose money after real costs. Lecture 06 covers costs.
 - **Each round runs once.** A team gets one result per round, so a good score can come from a rule that was fitted too closely to a few days of data. Lecture 07 and advanced lecture A3 cover that risk.
 
-What carries over to your own project is the research process: how a team found a fair price for a product, how it tested an idea before trading it, and how it explains a loss afterwards. Read the write-ups for that. Do not copy thresholds or parameter values from them: each one was fitted to data you do not have.
+What carries over to your own project is the research process: how a team found a fair price for a product, how it tested an idea before trading it, and how it explains a loss afterwards. Read the write-ups for that. Do not copy thresholds or parameter values from them, because each one was fitted to data you do not have.
 
 ## KidQuant: pairs trading on stocks
 
@@ -41,7 +41,7 @@ What carries over to your own project is the research process: how a team found 
 - It trades the **price ratio**, one price divided by the other. Lecture 03 trades the **spread**, one price minus a hedge ratio times the other. Both are one series built from two prices and expected to return to its average. The ratio needs no estimated number, and the spread is the series the cointegration test was run on.
 - It tests all 55 pairs and keeps a pair that passes. At a 5 percent level, $55 \times 0.05 = 2.75$, so about 3 pairs pass by chance when no pair is cointegrated. Lecture 02c, on multiple testing, shows how to correct for that.
 - The profit it reports has no trading costs in it.
-- It downloads prices from Yahoo Finance and uses packages this library does not install. Read it on GitHub. Do not expect it to run on a machine with no internet access.
+- It downloads prices from Yahoo Finance and uses packages this library does not install, so read it on GitHub and do not expect it to run on a machine with no internet access.
 
 **Two more notebooks on the same profile.**
 
@@ -54,14 +54,14 @@ What carries over to your own project is the research process: how a team found 
 
 **What it is.** A program that runs a team's trading program over recorded competition data, one timestamp at a time, and reports the profit. It is an **event-driven backtest**: at each timestamp the strategy sends orders, and the backtester decides which of them fill by comparing each order with the order book and the trades recorded at that timestamp.
 
-**Nearest related concept.** `systematic.backtest.run_backtest` in lecture 06 is a **vectorised backtest**. The similarity: both replay history and add up the profit and loss. The difference: the vectorised one takes a whole column of target positions and assumes each change of position fills at the next row's price, while the event-driven one takes individual orders with a price and a size and fills only the part the book could have filled. Lecture 09 writes a small event-driven backtest by hand.
+**Nearest related concept.** `systematic.backtest.run_backtest` in lecture 06 is a **vectorised backtest**. The similarity is that both replay history and add up the profit and loss. The difference is that the vectorised one takes a whole column of target positions and assumes each change of position fills at the next row's price, while the event-driven one takes individual orders with a price and a size and fills only the part the book could have filled. Lecture 09 writes a small event-driven backtest by hand.
 
 **What to read in it.**
 
 - The "Order Matching" section of the README. It states the fill rules: an order is matched against the order book first and against recorded trades second, and all of a product's orders are cancelled when together they could exceed the position limit.
 - The option that controls matching against recorded trades. The same strategy gives a different profit under each setting, which shows how much of a backtest result is an assumption about fills.
 
-**Where it differs from this course.** It only runs programs written for the competition's interface, on the competition's data layout. You cannot point it at your own data without rewriting it. Read it for the fill rules, not as a tool to install.
+**Where it differs from this course.** It only runs programs written for the competition's interface, on the competition's data layout, so you cannot point it at your own data without rewriting it. Read it for the fill rules, not as a tool to install.
 
 ## TimoDiehm: a second-place write-up, 2025
 
@@ -71,7 +71,7 @@ What carries over to your own project is the research process: how a team found 
 
 **What to read in it.**
 
-- **Round 2, the picnic baskets.** A basket that trades next to its contents, which is the subject of lecture 05. The sample day in lectures 01 and 05 is from this round. The team trades each basket against the value of its contents. In this competition a basket could not be exchanged for its contents, so the trade rests on the gap closing by itself. Compare that with lecture 05, where the premium on the sample day is not shown to be stationary.
+- **Round 2, the picnic baskets.** This round has a basket that trades next to its contents, which is the subject of lecture 05, and the sample day in lectures 01 and 05 is from this round. The team trades each basket against the value of its contents. In this competition a basket could not be exchanged for its contents, so the trade rests on the gap closing by itself. Compare that with lecture 05, where the premium on the sample day is not shown to be stationary.
 - **The question "What is the Wall Mid and why did we use it?"** near the end. It is about which single price to take from an order book: the team takes the middle of the bid level and the ask level that hold the most size, not of the best bid and the best ask. Lecture 01 and the price guide on the [`orderbook` API page](api/orderbook.md) cover the same choice, and `orderbook.max_volume_mid` is this library's version of that price.
 - **The question "How to properly backtest?"** It says when the team used a quick vectorised backtest in a notebook and when it used the event-driven backtester above. Read it next to lecture 06.
 - In the options round, the note on a mean reversion trade that lost money in round 4. The team reassesses whether the evidence for the trade was strong enough. It is a worked example of judging a strategy after a loss.
@@ -87,7 +87,7 @@ What carries over to your own project is the research process: how a team found 
 **What to read in it.**
 
 - **The backtester and dashboard sections.** The team built both itself and says why. Lecture 06 covers this library's backtester.
-- **The "spread" section.** A basket against its contents: the same trade as lecture 05, on the previous year's products. The team first checks whether the basket or its contents moves first, finds little, and then trades the gap around its average. Lecture 02d, section 13, covers the lead and lag check.
+- **The "spread" section.** It trades a basket against its contents, which is the same trade as lecture 05 on the previous year's products. The team first checks whether the basket or its contents moves first, finds little, and then trades the gap around its average. Lecture 02d, section 13, covers the lead and lag check.
 - **The orchids section, where the live result came in below the backtest.** The README reports the gap and calls it slippage. Lectures 06 and 07 explain why a backtest overstates a result.
 - **The research notebooks in the round folders.** They show the order of the work: plot the data, form an idea, test it, then write the trading code.
 

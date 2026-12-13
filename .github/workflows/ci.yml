@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -e ".[dev,docs]"
+      - run: pip install -e ".[dev,docs]" -c constraints.txt   # the pinned versions readers install
       - run: pytest
       - run: pytest --nbmake notebooks/
       - run: mkdocs build --strict

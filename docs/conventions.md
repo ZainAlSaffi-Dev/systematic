@@ -6,19 +6,19 @@ Read this once before you go through the code. It explains how every function is
 
 **Every function takes plain numpy arrays or pandas objects, and gives back plain numpy arrays or pandas objects.**
 
-There are no special classes you have to build first. The whole point is that you should be looking at the *body* of a function (that's where the strategy actually lives) and not fighting with the inputs.
+There are no special classes you have to build first, because the part worth reading is the body of a function, where the strategy actually lives, and the inputs should take as little of your attention as possible.
 
-The data shapes you'll see:
+These are the data shapes you will see:
 
 | Name in the code | What it is |
 |---|---|
 | `prices` (Series) | One asset's price, one value per timestamp. The index is the time. |
 | `prices` (DataFrame) | Several assets. One column per asset, one row per timestamp. |
 | `book` | An order book as a DataFrame. One row per timestamp, columns `bid_price_1, bid_volume_1, ask_price_1, ask_volume_1, bid_price_2, ...`. Missing levels are NaN. |
-| `positions` | What you *want* to hold, same shape as `prices`. +10 means long 10 units, -10 means short 10. |
+| `positions` | What you want to hold, in the same shape as `prices`. +10 means long 10 units, -10 means short 10. |
 | `pnl` | Profit and loss per timestamp, a Series. |
 
-If your data comes in a different shape (say a dict of order books from an exchange API), write **one small function** that converts it into these shapes. Everything else in the library then works without changes. `systematic.orderbook` is where an order book gets turned into a price Series. After that point, everything works on Series.
+If your data comes in a different shape (say a dict of order books from an exchange API), write **one small function** that converts it into these shapes. Everything else in the library then works without changes. `systematic.orderbook` is where an order book gets turned into a price Series, and after that point everything works on Series.
 
 ## How a strategy is set up
 
@@ -30,11 +30,11 @@ def my_strategy(prices: pd.DataFrame, window: int = 50) -> pd.DataFrame:
     return positions   # same index and columns as prices
 ```
 
-The positions at row `t` can only use data from rows `0..t`. The backtester then **shifts positions forward by one row**, so you trade on the *next* price after you see the signal. This stops look-ahead bias (accidentally using future data to make a decision), which is the most common way a backtest lies to you.
+The positions at row `t` can only use data from rows `0..t`. The backtester then **shifts positions forward by one row**, so you trade on the next price after you see the signal. This stops look-ahead bias (accidentally using future data to make a decision), which is the most common reason a backtest result is wrong.
 
 ## Shared interfaces
 
-Later modules are built against these signatures, so don't change them:
+Later modules are built against these signatures, so do not change them.
 
 ```python
 # backtest/ (a folder of small files; every function is importable from systematic.backtest)
@@ -56,7 +56,7 @@ walk_forward_splits(n, train_len, test_len, embargo=0, expanding=False) -> list[
 
 ## Variable names
 
-Name things after what they *are*. You should be able to read a line out loud and have it make sense.
+Name things after what they are, so that a line read out loud makes sense without the code around it.
 
 | Don't | Do |
 |---|---|
@@ -66,7 +66,7 @@ Name things after what they *are*. You should be able to read a line out loud an
 | `n`, `k` (when it means something) | `n_days`, `window_length`, `n_factors` |
 | `i`, `j` (for something other than a plain loop counter) | `level`, `day_index`, `asset_name` |
 
-Short maths letters are fine **only** where the maths itself uses them and the name would be more confusing spelled out. In that case:
+Short maths letters are fine **only** where the maths itself uses them and the name would be more confusing spelled out. In that case, follow these three steps.
 
 1. Write the formula in a comment.
 2. Say what every symbol means in words.
@@ -80,7 +80,7 @@ Short maths letters are fine **only** where the maths itself uses them and the n
 persistence = 0.5 ** (1.0 / half_life)   # this is "phi" in the formula above
 ```
 
-In notebooks, put the formula in LaTeX (`$\phi^{h} = 0.5$`) and right underneath it a sentence for every symbol. A formula with an unexplained symbol is a formula nobody reads.
+In notebooks, put the formula in LaTeX (`$\phi^{h} = 0.5$`) and right underneath it a sentence for every symbol, because a reader cannot follow a formula that contains a symbol nobody has explained.
 
 ## Docstrings
 
@@ -120,7 +120,7 @@ def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
 - **Args** says what each input is, and what happens if you make it bigger or smaller.
 - **Returns** says the shape you get back and where the NaNs are.
 - **Changing this for your data** says what to edit if your data looks different.
-- **When it breaks** says the situations where the method gives you garbage. Read this one.
+- **When it breaks** says the situations where the method gives you a wrong or meaningless answer, so always read this one.
 
 **Docstrings have no formulas.** A docstring says in words what the function computes, using the argument names in backticks ("the price minus the mean of the last `window` prices, divided by their standard deviation"). The formula, with every symbol explained, lives in the lecture for that module, and the docstring can point there ("Lecture 04 has the formula"). A single symbol or a short condition is fine in `$...$` where it reads more clearly than words ("row $t$", "when $|z|$ goes above this"); use a raw docstring (`r"""..."""`) when there is a backslash.
 
@@ -128,13 +128,11 @@ def zscore(prices: pd.Series, window: int = 50) -> pd.Series:
 
 ## How the comments are written
 
-If a real technical term matters, we use it and explain it in one sentence right there.
+If a real technical term matters, we use it and explain it in one sentence right there, as in this example:
 
-For example:
+> This checks whether the spread keeps coming back to its average, because if it does we can trade it by selling when it is high and buying when it is low. The test is called ADF (Augmented Dickey-Fuller). It is a regression of today's change on yesterday's level, and the p-value tells you how likely you would be to see this result if the series were actually a random walk. A small p-value (under 0.05) means the spread is probably **stationary**, which means it has a fixed average it keeps returning to. One p-value on its own is not enough, though, because if you test 100 pairs, about 5 will pass by luck alone. That is why we also do the multiple-testing correction further down.
 
-> So basically, this checks whether the spread keeps coming back to its average. If it does, we can trade it: sell when it's high, buy when it's low. The test we use is called ADF (Augmented Dickey-Fuller). It's a regression of today's change on yesterday's level, and the p-value tells you how likely you'd see this result if the series was actually a random walk. Small p-value (under 0.05) = good, the spread is probably **stationary**, which means it has a fixed average it keeps returning to. Obviously don't just trust one p-value though. If you test 100 pairs, about 5 will pass by pure luck. That's why we also do the multiple-testing correction further down.
-
-And in code:
+The same rule applies in code:
 
 ```python
 # The hedge ratio is how many units of B we short for every 1 unit of A we buy.
@@ -146,8 +144,8 @@ beta = np.polyfit(b, a, deg=1)[0]
 spread = a - beta * b
 ```
 
-Comment every line that isn't obvious. Don't comment `x = x + 1`.
+Comment every line that is not obvious, and leave lines such as `x = x + 1` without a comment.
 
 ## Tests
 
-Every module has a `tests/test_<module>.py` that runs it on **fake data with a known answer**. For example, we generate a series that we *know* mean-reverts with a half-life of 20, and check that the half-life function gets roughly 20 back. If you change a function and the test breaks, you probably broke the maths.
+Every module has a `tests/test_<module>.py` that runs it on **fake data with a known answer**. For example, we generate a series that we know mean-reverts with a half-life of 20, and check that the half-life function gets roughly 20 back. If you change a function and its test fails, the change has probably broken the maths.

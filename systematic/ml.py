@@ -416,7 +416,9 @@ def get_model(name: str, **params):
         # so alpha=0.01 means "0.01 standard deviations of the target", whatever its units.
         return TransformedTargetRegressor(regressor=model, transformer=StandardScaler())
     if name == "logistic":
-        return make_pipeline(StandardScaler(), LogisticRegression(**{"C": 1.0, **params}))
+        # No penalty strength is set here: scikit-learn's own default is used (C=1.0). Newer
+        # scikit-learn versions rename C, so naming it here would warn on them.
+        return make_pipeline(StandardScaler(), LogisticRegression(**params))
     if name == "svm_regression":
         # Same target-scaling reason as lasso: epsilon (the "don't care" zone around the
         # prediction) defaults to 0.1, which is 10% in return units, bigger than every return.

@@ -9,27 +9,27 @@ A reference library for building a **Delta-1 statistical arbitrage** project. It
 There are three layers:
 
 1. **Lectures** (`notebooks/`). Start here. Each notebook is a lecture that starts from zero: the problem it solves, the maths built up one symbol at a time, a small example worked by hand, the code, a run on fake data with a known answer, a run on real data, and questions to check you followed it.
-2. **The library** (`systematic/`). The functions the notebooks call. When you need something for your own project, find it here and copy the body into your code. The body is the important part. The inputs are just numpy arrays or pandas Series, so changing them for your data is easy.
-3. **The docs site**. The same notebooks plus every function's docstring, with search. Use it to look things up.
+2. **The library** (`systematic/`). The functions the notebooks call. When you need something for your own project, find it here and copy the body into your code. The body is the important part, while the inputs are only numpy arrays or pandas Series, so changing them for your data is easy.
+3. **The docs site**. It holds the same notebooks plus every function's docstring, with search, so use it to look things up.
 
 ## Install
 
-You need Python 3.11 or newer.
+You need Python 3.11 or newer. `requirements.txt` installs the library together with every package the lectures use, each at the exact version listed in `constraints.txt`, which is the set the lectures were tested with on Python 3.11, 3.12 and 3.14.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # on Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -r requirements.txt
 jupyter lab
 ```
 
 If you use `uv`:
 
 ```bash
-uv venv && uv pip install -e ".[dev]"
+uv venv && uv pip install -r requirements.txt
 ```
 
-New to virtual environments, or working on a Linux machine over SSH? The [setup guide](docs/setup.md) goes through it step by step, with `venv` and with Miniconda, and shows how to open the lectures from a remote machine.
+If you are new to virtual environments (a folder that holds the Python packages of one project, apart from the rest of the machine), or you work on a Linux machine over SSH, the [setup guide](docs/setup.md) goes through it step by step, with `venv` and with Miniconda, and shows how to open the lectures from a remote machine.
 
 ## Reading order
 
@@ -66,6 +66,7 @@ The lectures are in seven groups. Read the groups in this order, and the lecture
 | # | Lecture | What you get out of it |
 |---|---|---|
 | 06 | Backtesting | How PnL is actually booked, plus costs and limits |
+| 06b | The backtest dashboard | Trade logs, round trips, the log, interactive charts and a one-page report |
 | 07 | Validation | Train/test, walk-forward, and why in-sample results lie |
 
 ### Machine learning
@@ -107,7 +108,7 @@ systematic/
   plots.py         one page of charts and summary numbers for any series
   ou.py            Ornstein-Uhlenbeck fit and bands
   strategies.py    each strategy: prices in, target positions out
-  backtest.py      positions + prices -> PnL, costs, metrics, bootstrap
+  backtest/        positions + prices -> PnL, costs, metrics, trades, bootstrap, charts, report
   validation.py    train/test, walk-forward, grid search
   ml.py            linear models, SVM, trees, boosting, PCA
   advanced/        the heavier stuff
