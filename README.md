@@ -57,6 +57,10 @@ New to virtual environments, or working on a Linux machine over SSH? The [setup 
 
 [docs/further_reading.md](docs/further_reading.md) lists four outside GitHub repositories, with a short summary of each and the lecture it connects to: a pairs trading notebook, a backtester and two competition write-ups.
 
+## Using an AI assistant
+
+If your project allows AI help, [docs/ai_context.md](docs/ai_context.md) explains the three text files the site publishes for a language model to read (`llms.txt`, `llms-small.txt`, `llms-full.txt`), which one to use, and how to check the answer.
+
 ## Library layout
 
 ```

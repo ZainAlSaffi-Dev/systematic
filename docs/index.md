@@ -13,6 +13,8 @@ A reference library for building a **Delta-1 statistical arbitrage** project. It
 
 After the lectures, [Further reading](further_reading.md) lists four outside GitHub repositories, with a short summary of each: a pairs trading notebook, a backtester and two competition write-ups.
 
+If your project allows AI help, [Using an AI assistant](ai_context.md) gives the text files to hand to a language model so that it answers with the real functions of this library.
+
 Use the search bar (top right) to jump to any function or concept.
 
 ## What's covered

@@ -53,6 +53,10 @@ markdown_extensions:
   - toc: {permalink: true}
   - tables
 
+# After every build, write llms.txt, llms-small.txt and llms-full.txt into the site (see docs/ai_context.md).
+hooks:
+  - scripts/build_llms.py
+
 extra_css:
   - stylesheets/tables.css
   - stylesheets/math.css
@@ -95,6 +99,7 @@ nav:
       - Strategies: cheatsheets/strategies.md
       - ML models: cheatsheets/ml_models.md
   - Further reading: further_reading.md
+  - Using an AI assistant: ai_context.md
   - API reference:
       - data: api/data.md
       - orderbook: api/orderbook.md
