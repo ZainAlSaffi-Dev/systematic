@@ -53,6 +53,10 @@ New to virtual environments, or working on a Linux machine over SSH? The [setup 
 | 09b | Case study gotchas | The mistake at each stage of lecture 09, reproduced with its size |
 | A1-A5 | Advanced | PCA factors, VECM, overfitting stats, shrinkage, Kalman filter |
 
+## Further reading
+
+[docs/further_reading.md](docs/further_reading.md) lists four outside GitHub repositories, with a short summary of each and the lecture it connects to: a pairs trading notebook, a backtester and two competition write-ups.
+
 ## Library layout
 
 ```

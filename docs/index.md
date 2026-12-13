@@ -11,6 +11,8 @@ A reference library for building a **Delta-1 statistical arbitrage** project. It
 3. **Go through the lectures in order.** Each one starts from zero: the problem it solves, the maths built up one symbol at a time, a small example worked by hand, the code, a run on fake data with a known answer, a run on real data, and questions to check you followed it.
 4. **Use the API reference to look things up.** Every function shows its docstring *and its source code*. When you need something for your project, find it here and copy the body into your code.
 
+After the lectures, [Further reading](further_reading.md) lists four outside GitHub repositories, with a short summary of each: a pairs trading notebook, a backtester and two competition write-ups.
+
 Use the search bar (top right) to jump to any function or concept.
 
 ## What's covered

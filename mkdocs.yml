@@ -94,6 +94,7 @@ nav:
       - Statistical tests: cheatsheets/statistical_tests.md
       - Strategies: cheatsheets/strategies.md
       - ML models: cheatsheets/ml_models.md
+  - Further reading: further_reading.md
   - API reference:
       - data: api/data.md
       - orderbook: api/orderbook.md
